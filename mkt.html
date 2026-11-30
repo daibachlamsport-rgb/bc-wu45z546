@@ -84,15 +84,58 @@ a{color:#2563EB}
   const S = { av: {}, tok: null, me: null, nguoi: [], tab: 'tq', root: null, ver: 0, chatId: 0, chatTin: [], tuan: null, wkLich: null, wkQuay: null, goiy: null, loc: 'all', moPhieu: {}, thongBao: [], hen: null, tong: {}, banNhap: null };
   const url = () => window.MKT_URL;
 
-  async function api(a, o) {
+  /* 30/11/2026 TỐI ƯU TỐC ĐỘ: (1) dữ liệu đọc được nhớ trên máy -> mở tab hiện ngay, cập nhật ngầm, chỉ vẽ lại khi số thay đổi;
+     (2) các lệnh đọc gọi cùng lúc được gộp thành 1 lần gọi máy chủ ("nhieu"); (3) ghi xong thì xóa bộ nhớ. */
+  const DOC = { me: 1, reqList: 1, schedGet: 1, shootGet: 1, notiList: 1, goiYGet: 1, sanGet: 1, kenhGet: 1, tonDs: 1, userList: 1, logList: 1 };
+  const MOI_MS = 15000;            // dữ liệu nhớ trẻ hơn 15 giây thì không hỏi lại máy chủ
+  let DEM = {}, demLuuT = null, hang = null, coNhieu = true;
+  const demKhoa = (a, o) => a + JSON.stringify(o || {});
+  function demNap() { try { const x = JSON.parse(nho('dbl-mkt-dem') || 'null'); if (x && x.tok === sha(S.tok)) DEM = x.d || {}; } catch (e) { DEM = {}; } }
+  function demLuu() { clearTimeout(demLuuT); demLuuT = setTimeout(() => { if (!S.tok || !nho('dbl-mkt-tok')) return; try { nho('dbl-mkt-dem', JSON.stringify({ tok: sha(S.tok), d: DEM })); } catch (e) { nho('dbl-mkt-dem', null); } }, 400); }
+  function demXoa() { DEM = {}; nho('dbl-mkt-dem', null); }
+  function sha(t) { let h = 0; t = String(t || ''); for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return String(h); }
+  async function goi(a, o) {
     const body = Object.assign({ a: a, t: S.tok }, o || {});
     let j;
     try { j = await fetch(url(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }).then(r => r.json()); }
     catch (e) { throw new Error('Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.'); }
-    if (!j.ok) { const e = new Error(j.loi || 'Lỗi'); if (/Phiên hết hạn|Chưa đăng nhập|đã bị khóa/.test(e.message) && a !== 'login') { dangXuatLocal(e.message); } throw e; }
+    if (!j.ok) throw loiTu(j.loi, a);
     return j;
   }
-  function dangXuatLocal(msg) { S.tok = null; S.me = null; S.wkLich = S.wkQuay = S.goiy = S.tuan = S.banNhap = null; S.moPhieu = {}; S.chatTin = []; S.chatId = 0; S.tab = 'tq'; S.ver = 0; nho('dbl-mkt-tok', null); ss('dbl-mkt-tok', null); clearInterval(S.hen); veDangNhap(msg); }
+  function loiTu(msg, a) { const e = new Error(msg || 'Lỗi'); if (/Phiên hết hạn|Chưa đăng nhập|đã bị khóa/.test(e.message) && a !== 'login' && S.tok) dangXuatLocal(e.message); return e; }
+  // gộp các lệnh đọc trong cùng một nhịp thành 1 yêu cầu
+  function goiGop(a, o) {
+    return new Promise((ok, loi) => { if (!hang) { hang = []; setTimeout(xaHang, 0); } hang.push({ a, o, ok, loi }); });
+  }
+  async function xaHang() {
+    const ds = hang; hang = null;
+    const le = () => ds.forEach(x => goi(x.a, x.o).then(x.ok, x.loi));
+    if (ds.length === 1 || !coNhieu) return le();
+    try {
+      const r = await goi('nhieu', { ds: ds.map(x => Object.assign({}, x.o || {}, { a: x.a })) });
+      r.kq.forEach((k, i) => k.ok ? ds[i].ok(k) : ds[i].loi(loiTu(k.loi, ds[i].a)));
+    } catch (e) { if (/không hợp lệ/i.test(e.message)) { coNhieu = false; le(); } else ds.forEach(x => x.loi(e)); }
+  }
+  const dangHoi = {};
+  function hoiMoi(a, o, k) {
+    if (dangHoi[k]) return dangHoi[k];
+    return (dangHoi[k] = goiGop(a, o).then(j => { DEM[k] = { t: Date.now(), j: JSON.stringify(j) }; demLuu(); return j; }).finally(() => { delete dangHoi[k]; }));
+  }
+  async function api(a, o) {
+    if (!DOC[a]) { const j = await goi(a, o); if (a !== 'login' && a !== 'ping' && a !== 'chatList' && a !== 'cmtList' && a !== 'aiDs' && a !== 'avGet') demXoa(); return j; }
+    const k = demKhoa(a, o), c = DEM[k];
+    if (c) {
+      if (Date.now() - c.t > MOI_MS) { const cu = c.j, tab = S.tab; hoiMoi(a, o, k).then(j => { if (JSON.stringify(j) !== cu && S.tab === tab) veLaiSau(a, j); }).catch(() => {}); }
+      return JSON.parse(c.j);
+    }
+    return hoiMoi(a, o, k);
+  }
+  // số mới khác số đang hiện -> vẽ lại tab (gom 1 lần)
+  function veLaiSau(a, j) {
+    if (a === 'me') { S.me = j.me; S.nguoi = j.nguoi; }
+    clearTimeout(S.veT); S.veT = setTimeout(() => refreshTab(), 60);
+  }
+  function dangXuatLocal(msg) { demXoa(); S.tok = null; S.me = null; S.wkLich = S.wkQuay = S.goiy = S.tuan = S.banNhap = null; S.moPhieu = {}; S.chatTin = []; S.chatId = 0; S.tab = 'tq'; S.ver = 0; nho('dbl-mkt-tok', null); ss('dbl-mkt-tok', null); clearInterval(S.hen); veDangNhap(msg); }
 
   /* ---------- CSS ---------- */
   function css() {
@@ -174,7 +217,7 @@ a{color:#2563EB}
     <p class="mk-n">Sai 5 lần liên tiếp sẽ bị khóa 15 phút.</p></div>`;
   }
   async function khoiDong() {
-    S.root.innerHTML = '<div class="mk-load">Đang tải…</div>';
+    S.root.innerHTML = '<div class="mk-load">Đang tải…</div>'; demNap();
     try { const r = await api('me'); S.me = r.me; S.nguoi = r.nguoi; S.homNay = r.homNay; } catch (e) { return; }
     if (S.me.must) return veDoiMk(true);
     S.tab = (location.hash.match(/#mkt\/(\w+)/) || [])[1] || 'tq'; veKhung(); chuyenTab(S.tab);
@@ -217,7 +260,7 @@ a{color:#2563EB}
     try {
       const r = await api('ping'); const nb = $('mk-nb'); if (nb) nb.textContent = r.noti || '';
       const bt = $('mk-b-td'); if (bt) bt.textContent = S.tab !== 'td' && r.chat > S.chatId && S.chatId ? '•' : '';
-      if (r.ver !== S.ver) { const cu = S.ver; S.ver = r.ver; if (cu && ['td'].indexOf(S.tab) < 0 && !S.dangNhap) refreshTab(); }
+      if (r.ver !== S.ver) { const cu = S.ver; S.ver = r.ver; if (cu) { DEM = {}; demLuu(); if (['td'].indexOf(S.tab) < 0 && !S.dangNhap) refreshTab(); } }
       if (S.tab === 'ton' && S.tonDang) refreshTab();
       if (S.tab === 'td' && r.chat > S.chatId) chatTai(false);
     } catch (e) {}
@@ -456,7 +499,7 @@ a{color:#2563EB}
     if (!S.wkQuay) S.wkQuay = monOf(ymd(vnNow()));
     const [q, g] = await Promise.all([api('shootGet', { week: S.wkQuay }), S.goiy ? Promise.resolve(null) : api('goiYGet')]);
     if (g) S.goiy = g.goiy; S.tuan = q; const m = S.me, w = q.week;
-    const sua = (m.vai === 'content' && ['Nháp', 'Cần sửa'].indexOf(q.status) >= 0) || m.vai === 'admin';
+    const sua = m.vai === 'content' || m.vai === 'admin';   // 30/11 anh: Huy được lập lịch quay cả tuần đã gửi/duyệt (thêm/bỏ sau duyệt sẽ báo anh)
     const stK = { 'Nháp': 'n', 'Chờ duyệt': 'w', 'Đã duyệt': 'ok', 'Cần sửa': 'r' }[q.status];
     const items = q.items.map(i => itemHtml(i, q, m)).join('');
     $('mk-nd').innerHTML = `<div class="mk-card"><h3>📋 Quy tắc quay <span class="r"><button class="mk-btn s" data-a="quyTac">Xem / ẩn</button></span></h3><div id="mk-qt" style="display:none">${QUY_TAC}</div></div><div id="mk-gy"></div>
@@ -467,6 +510,7 @@ a{color:#2563EB}
       ${q.status === 'Chờ duyệt' && m.vai === 'admin' ? `<div class="mk-row" style="margin-bottom:8px"><button class="mk-btn g" data-a="duyetQuay" data-ok="1">✓ Duyệt cả tuần</button><button class="mk-btn" data-a="duyetQuay" data-ok="0">Yêu cầu sửa</button><span class="mk-n">Gửi ${gio(q.sentAt)}</span></div>` : ''}
       ${m.vai === 'content' && ['Nháp', 'Cần sửa'].indexOf(q.status) >= 0 && q.items.length ? `<div class="mk-row" style="margin-bottom:8px"><button class="mk-btn p" data-a="guiQuay">Gửi anh duyệt</button><span class="mk-n">Hạn: 10:00 thứ 2 ${dm(w)}</span></div>` : ''}
       ${items || '<p class="mk-n">Chưa có sản phẩm nào trong lịch tuần này.' + (m.vai === 'content' ? ' Chọn từ “Gợi ý” bên trên hoặc thêm tay bên dưới.' : '') + '</p>'}
+      ${sua && m.vai === 'content' && ['Nháp', 'Cần sửa'].indexOf(q.status) < 0 ? `<p class="mk-n">Lịch tuần này ${esc(q.status.toLowerCase())} – bạn vẫn thêm/bỏ được sản phẩm (SP chưa quay); mỗi thay đổi sẽ tự báo anh và Thành Long.</p>` : ''}
       ${sua ? formQuay(w) : ''}</div>
       ${m.vai === 'admin' ? `<div class="mk-card"><h3>SP chiến dịch (anh nhập)</h3><p class="mk-n">Mỗi dòng: <code>MÃ CHA | tên chiến dịch</code>, ví dụ <code>P-AYPT395-4V | Voucher Xtra 12.12</code>. Hiện trong nhóm “Chiến dịch” của gợi ý ở lần cập nhật sau (07:25 mỗi sáng).</p><textarea id="mk-camp" rows="3" class="mk-w100">${esc(((S.goiy && S.goiy.camp) || []).map(c => c.ma + ' | ' + c.cd).join('\n'))}</textarea><p><button class="mk-btn" data-a="luuCamp">Lưu</button></p></div>` : ''}`;
     veGoiY(); if (S.banNhap) ACT.themLich({ dataset: { ma: S.banNhap.ma, ten: S.banNhap.ten } });
@@ -495,7 +539,7 @@ a{color:#2563EB}
       <div class="mk-k"><small>Video hàng tồn ưu tiên</small><b>${vid ? pct + '%' : '—'}</b><small>mục tiêu ≥ 40% · ${uu}/${vid} video ${vid ? chip(pct >= 40 ? 'đạt' : 'chưa đạt', pct >= 40 ? 'ok' : 'w') : ''}</small></div></div>`;
   }
   function itemHtml(i, q, m) {
-    const ref = 'quay:' + i.id, canProg = ['crew', 'content', 'admin'].indexOf(m.vai) >= 0 && q.status === 'Đã duyệt', canDel = (m.vai === 'content' && ['Nháp', 'Cần sửa'].indexOf(q.status) >= 0) || m.vai === 'admin';
+    const ref = 'quay:' + i.id, canProg = ['crew', 'content', 'admin'].indexOf(m.vai) >= 0 && q.status === 'Đã duyệt', canDel = m.vai === 'admin' || (m.vai === 'content' && (['Nháp', 'Cần sửa'].indexOf(q.status) >= 0 || i.tienDo === 'Chưa quay'));
     const ton = i.ton ? (i.ton.tong > 0 ? chip('Còn ' + so(i.ton.tong), 'ok') + `<span class="mk-n"> AK ${so(i.ton.ak)} · ĐA ${so(i.ton.da)}</span>` : chip('Hết hàng', 'r')) : chip('Chưa có số tồn', 'n');
     return `<div class="mk-item"><div class="t"><span class="mk-n" style="margin:0">${i.date ? thu(i.date) + ' ' + dm(i.date) : 'Cả tuần'}</span>${i.uuTien ? chip('Tồn ưu tiên', 'r') : ''}<b>${esc(i.ten)}${i.mau ? ' – ' + esc(i.mau) : ''}${i.ma ? ` <span class="mk-n" style="font-weight:400">(${esc(i.ma)})</span>` : ''}</b>${chip(i.tienDo, tdK(i.tienDo))}</div>
       <div style="margin:4px 0">${ton}</div><div class="mk-n" style="margin:2px 0">${esc(i.loai)} · ${esc(i.kenh)} · VJ ${esc(i.vj)} · Quay/Edit ${esc(i.crew)}${i.note ? ' · ' + esc(i.note) : ''}</div>${i.size && i.size !== '—' ? `<div class="mk-n" style="margin:2px 0">Size còn (lúc lập kế hoạch): ${esc(i.size)}</div>` : ''}${i.cach ? `<div class="mk-n" style="margin:2px 0">Cách làm: ${esc(i.cach)}</div>` : ''}<div class="mk-n" style="margin:2px 0">Số video đã làm: <b>${i.soVideo || 0}</b></div>
@@ -525,7 +569,7 @@ a{color:#2563EB}
     const camp = (g.camp || []).map(c => { const x = g.cat.filter(k => k[0] === c.ma)[0]; return { ma: c.ma, ten: x ? x[1] : c.ma, ton: x ? [x[2], x[3]] : [0, 0], b30: x ? x[4] : 0, ly: c.cd }; }).filter(x => x.ton[0] + x.ton[1] > 0);
     const nh = Object.assign({}, g.nhom, { cd: camp });
     const rows = []; NH.forEach(([k, l, c]) => { if (S.loc !== 'all' && S.loc !== k) return; (nh[k] || []).forEach(x => rows.push([l, c, x])); });
-    const can = S.tuan && (S.me.vai === 'content' || S.me.vai === 'admin') && (['Nháp', 'Cần sửa'].indexOf(S.tuan.status) >= 0 || S.me.vai === 'admin');
+    const can = S.tuan && (S.me.vai === 'content' || S.me.vai === 'admin');
     el.innerHTML = `<div class="mk-card"><h3>💡 Gợi ý sản phẩm cần quay <span class="r mk-n" style="font-weight:400">Cập nhật ${esc(g.at || '')}</span></h3>
       <p class="mk-n">${esc(g.ghiChu || '')} Chỉ SP còn hàng (tồn cả 2 kho). Cột “video đã có” chưa có nguồn dữ liệu nên chưa hiện.</p>
       <div class="mk-chips">${[['all', 'Tất cả'], ...NH.map(n => [n[0], n[1]])].map(([k, l]) => `<button data-a="locGY" data-k="${k}"${S.loc === k ? ' class="on"' : ''}>${l}${k !== 'all' ? ' (' + (nh[k] || []).length + ')' : ''}</button>`).join('')}</div>
