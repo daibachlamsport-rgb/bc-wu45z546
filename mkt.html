@@ -187,6 +187,7 @@ a{color:#2563EB}
 .mk-chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.mk-chips button{border:1px solid var(--line,#E2E8F0);background:var(--card,#fff);color:var(--ink,#0F172A);border-radius:99px;padding:4px 10px;font-size:12px;cursor:pointer}.mk-chips button.on{background:var(--mk-acc);color:#fff;border-color:var(--mk-acc)}
 .mk-bell{position:relative}.mk-bell i{position:absolute;top:-6px;right:-6px;background:#DC2626;color:#fff;border-radius:9px;min-width:18px;font-size:11px;line-height:18px;text-align:center;font-style:normal}
 .mk-pan{position:absolute;right:0;top:34px;width:min(360px,92vw);max-height:60vh;overflow:auto;background:var(--card,#fff);border:1px solid var(--line,#E2E8F0);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);z-index:50;padding:8px;text-align:left}
+@media(max-width:760px){#mk-pan{position:fixed;left:10px;right:10px;top:70px;width:auto;max-height:calc(100vh - 200px);z-index:2147483000;padding:4px}#mk-pan div{padding:10px 8px;font-size:14px;line-height:1.4;word-break:break-word}}
 .mk-pan div{padding:8px;border-bottom:1px solid var(--line,#E2E8F0);font-size:13px;cursor:pointer}.mk-pan div.un{font-weight:700}
 .mk-login{max-width:380px;margin:24px auto}
 .mk-tb{position:relative}.mk-bdg{display:inline-block;background:#DC2626;color:#fff;border-radius:9px;min-width:18px;font-size:11px;line-height:18px;text-align:center;margin-left:4px}.mk-bdg:empty{display:none}
