@@ -786,7 +786,7 @@ function renderOver(){
     kpi('Doanh số thuần, đơn thành công', SH(m.netRevenue), `${N(m.ordersSuccess)} đơn · AOV ${SH(m.aov)} · ${S.name}`),
     kpi('Đang luân chuyển', SH(m.transitValue), `${N(m.ordersShipping + m.ordersReturning)} đơn đang giao/hoàn, chưa tính doanh số`),
     kpi('Hàng hoàn', SH(m.returnsValue), `${N(m.ordersReturned)} đơn · tỷ lệ ${P(m.returnRate)} trên đơn không hủy`),
-    kpi('Tiến độ chỉ tiêu tháng ' + THANG, pctT == null ? '—' : P(pctT), S.target ? `${SH(S.act)} / ${SH(S.target)} chưa VAT${OV === 'all' && CTT ? ' (Sheet năm)' : ''} · nhịp chuẩn ${P(nhipNow)}${taNote(S.ct)}` : 'chưa có chỉ tiêu')
+    kpi('Tiến độ chỉ tiêu tháng ' + THANG, pctT == null ? '—' : P(pctT), S.target ? `${SH(S.act)} / ${SH(S.target)} chưa VAT${OV === 'all' && CTT ? (CTT.sheetNam ? ' (chỉ tiêu điều chỉnh)' : ' (Sheet năm)') : ''} · nhịp chuẩn ${P(nhipNow)}${taNote(S.ct)}` : 'chưa có chỉ tiêu')
   ].join('');
   // biểu đồ theo ngày + lũy kế của kho đang chọn
   const days = S.daily;
@@ -833,7 +833,7 @@ function renderOvYear(){
     kpi('Chỉ tiêu cả năm 2026', SH(NAM.yearTarget), 'chưa VAT, theo kế hoạch kinh doanh'),
     kpi('Thực tế đến tháng hiện tại', SH(ytd), `${P(ytd / NAM.yearTarget)} chỉ tiêu cả năm · ${ms.filter(x => x.actual != null).length} tháng có số`),
     kpi('Đạt chỉ tiêu các tháng đã có số', P(ytd / tgtYtd), `thực tế ${SH(ytd)} / chỉ tiêu ${SH(tgtYtd)}`),
-    (() => { const c = ms[THANG - 1]; return kpi('Tháng ' + THANG + ' (đến ' + dmy(meta.asOf) + ')', c && c.actual != null ? P(c.actual / c.target) : '—', c && c.actual != null ? `${SH(c.actual)} / ${SH(c.target)} · nhịp chuẩn ${P(asOfDay / meta.daysInPeriod)}${taNote(CTT)}` : ''); })()
+    (() => { const c0 = ms[THANG - 1], c = c0 && CTT && CTT.sheetNam ? {...c0, target: CTT.tong} : c0; return kpi('Tháng ' + THANG + ' (đến ' + dmy(meta.asOf) + ')', c && c.actual != null ? P(c.actual / c.target) : '—', c && c.actual != null ? `${SH(c.actual)} / ${SH(c.target)}${CTT && CTT.sheetNam ? ' (điều chỉnh)' : ''} · nhịp chuẩn ${P(asOfDay / meta.daysInPeriod)}${taNote(CTT)}` : ''); })()
   ].join('');
   $('#ov-quarter').innerHTML = `<tr><th>Quý</th><th>Chỉ tiêu (chưa VAT)</th><th>Thực tế</th><th>% đạt</th><th>Ghi chú</th></tr>` +
     q.map(x => `<tr><td>Quý ${x.n}</td><td>${SH(x.t)}</td><td>${x.months ? SH(x.a) : '—'}</td><td>${x.months ? P(x.a / x.t) : '—'}</td><td style="white-space:normal;text-align:left;color:#64748B">${x.months}/${x.total} tháng có số${x.n === 4 ? ' · quý 4 chưa hết, đến ' + dmy(meta.asOf) : ''}</td></tr>`).join('');
@@ -844,7 +844,7 @@ function renderOvReview(S){
   const rem = meta.daysInPeriod - asOfDay;
   // dự kiến: đơn đang giao thường thành công theo tỷ lệ (1 - tỷ lệ hoàn) -> cộng vào để thấy số thật sắp về
   const sap = OV === 'dn' ? 0 : (m.transitValue || 0) * (1 - (m.returnRate || 0));
-  lines.push(pt == null ? '' : `<b>Tiến độ:</b> ${S.name} đạt ${P(pt)} chỉ tiêu tháng ${THANG} (${SH(S.act)} / ${SH(S.target)}${OV === 'all' && CTT ? ', chỉ tiêu theo Sheet năm' : ''}), nhịp chuẩn là ${P(asOfDay / meta.daysInPeriod)}. ${pt >= asOfDay / meta.daysInPeriod ? 'Đang đúng nhịp.' : `Đang chậm nhịp${rem > 0 ? `, cần bình quân ${SH((S.target - S.act - sap) / rem)}/ngày trong ${rem} ngày còn lại (đã tính ${SH(sap)} đơn đang giao dự kiến thành công)` : ''}.`}`);
+  lines.push(pt == null ? '' : `<b>Tiến độ:</b> ${S.name} đạt ${P(pt)} chỉ tiêu tháng ${THANG} (${SH(S.act)} / ${SH(S.target)}${OV === 'all' && CTT ? (CTT.sheetNam ? ', chỉ tiêu điều chỉnh theo thực tế' : ', chỉ tiêu theo Sheet năm') : ''}), nhịp chuẩn là ${P(asOfDay / meta.daysInPeriod)}. ${pt >= asOfDay / meta.daysInPeriod ? 'Đang đúng nhịp.' : `Đang chậm nhịp${rem > 0 ? `, cần bình quân ${SH((S.target - S.act - sap) / rem)}/ngày trong ${rem} ngày còn lại (đã tính ${SH(sap)} đơn đang giao dự kiến thành công)` : ''}.`}`);
   const d = S.daily.slice(0, Math.max(0, S.daily.length - NGAY_CHUA_CHOT)), last = d.slice(-7), prev = d.slice(-14, -7);
   const avg = a => a.length ? a.reduce((x, y) => x + y.netRevenue, 0) / a.length : null;
   if (prev.length && last.length) { const g = avg(last) / avg(prev) - 1; lines.push(`<b>Xu hướng 7 ngày đã chốt</b> (đến ${dmy(last[last.length - 1].date)}; ${NGAY_CHUA_CHOT} ngày gần nhất còn nhiều đơn đang giao nên chưa so): trung bình ${SH(avg(last))}/ngày, ${g >= 0 ? 'tăng' : 'giảm'} ${P(Math.abs(g))} so với 7 ngày trước (${SH(avg(prev))}/ngày).`); }
@@ -1838,7 +1838,7 @@ const CHU_THICH = [
   [/^Doanh số thuần/i, 'Tổng tiền các đơn <b>THÀNH CÔNG</b> (khách đã nhận), sau giảm giá, <b>chưa VAT 8%</b>. Không tính đơn đang giao, đang hoàn, đã hủy. KHO AN KHÁNH tính theo ngày ghi chú trên biên bản bàn giao; Đông Anh theo ngày bán.'],
   [/^Đang luân chuyển/i, 'Tiền các đơn <b>đã gửi đi nhưng chưa giao xong</b> (đang giao) hoặc đang hoàn về, chưa VAT. <b>Chưa tính vào doanh số</b>; phần lớn sẽ thành công trong vài ngày tới.'],
   [/^Hàng hoàn|^Tỷ lệ hàng hoàn/i, 'Giá trị các đơn khách <b>không nhận</b>, đã hoàn về kho. Tỷ lệ hoàn = số đơn hoàn ÷ (đơn thành công + đơn hoàn), không tính đơn hủy. Ngưỡng cảnh báo 5%.'],
-  [/^Tiến độ chỉ tiêu tháng|^Tháng \d+ \(đến/i, 'Doanh số tính chỉ tiêu ÷ chỉ tiêu tháng (cùng chưa VAT). Tất cả kho: chỉ tiêu lấy theo <b>Sheet KẾ HOẠCH NĂM</b>. <b>Không tính CTV Tuấn Anh</b> (không có chỉ tiêu). <b>Nhịp chuẩn</b> = số ngày đã qua ÷ số ngày của tháng: % đạt ≥ nhịp chuẩn là đúng tiến độ.'],
+  [/^Tiến độ chỉ tiêu tháng|^Tháng \d+ \(đến/i, 'Doanh số tính chỉ tiêu ÷ chỉ tiêu tháng (cùng chưa VAT). Tất cả kho: chỉ tiêu lấy theo <b>Sheet KẾ HOẠCH NĂM</b>, trừ tháng anh chốt điều chỉnh (T12/2026 = 7,5 tỷ có VAT theo thực tế). <b>Không tính CTV Tuấn Anh</b> (không có chỉ tiêu). <b>Nhịp chuẩn</b> = số ngày đã qua ÷ số ngày của tháng: % đạt ≥ nhịp chuẩn là đúng tiến độ.'],
   [/^Tiến độ KHO AN KHÁNH/i, 'Doanh số KHO AN KHÁNH ÷ chỉ tiêu kho (tổng chỉ tiêu các kênh anh giao đầu tháng, chưa VAT). Không tính CTV Tuấn Anh. So với nhịp chuẩn = số ngày đã qua ÷ số ngày của tháng.'],
   [/^Chỉ tiêu cả năm/i, 'Tổng chỉ tiêu 12 tháng theo <b>Sheet KẾ HOẠCH NĂM 2026</b> (dòng TARGET, số có VAT), quy về chưa VAT bằng cách chia 1,08 để so cùng doanh số.'],
   [/^Thực tế đến tháng hiện tại|^Đã đạt đến hết/i, 'Tổng doanh số từ tháng 1 đến nay, chưa VAT. Các tháng trước lấy từ báo cáo "Doanh thu theo cửa hàng" của nhanh.vn (đã trừ hàng trả); tháng này lấy theo báo cáo này.'],
@@ -2797,7 +2797,7 @@ window.MKT_URL = "https://script.google.com/macros/s/AKfycbz3nygb0xU0mrrmRsp57zP
   /* ----- Trợ lý AI của Hòa ----- */
   S.aiTin = []; S.aiId = 0;
   TAB.ai = async () => {
-    $('mk-nd').innerHTML = `<div class="mk-card"><h3>🤖 Trợ lý AI – Quản trị web & sàn <span class="r mk-n" style="font-weight:400">Chỉ Hòa Lương và anh thấy · AI trả lời theo giờ (8:50–17:50)</span></h3>
+    $('mk-nd').innerHTML = `<div class="mk-card"><h3>🤖 Trợ lý AI – Quản trị web & sàn <span class="r mk-n" style="font-weight:400">Chỉ Hòa Lương và anh thấy · AI trả lời trong khoảng 10 phút (8:30–18:10, T2–T7)</span></h3>
       <div class="mk-chat"><div class="mk-ds" id="mk-ds"><div class="mk-load">Đang tải…</div></div>
       <div class="mk-go"><button class="mk-btn" data-a="aiKem" title="Gửi file">📎</button><input type="file" id="mk-aif" style="display:none"><textarea id="mk-ai-nhap" rows="1" placeholder="Hỏi hoặc giao việc cho AI… (đính kèm file được)"></textarea><button class="mk-btn p" data-a="aiGui">Gửi</button></div></div>
       <div class="mk-chips"><button data-a="aiNhanh" data-gui="1" data-t="Đẩy tồn file mới: em vừa up file lên mục Tồn & đẩy tồn, kiểm tra giúp chị tình trạng lần đẩy gần nhất.">Đẩy tồn file mới</button><button data-a="aiNhanh" data-t="Tra tồn mã ">Tra tồn 1 mã</button><button data-a="aiNhanh" data-gui="1" data-t="Báo cáo kênh tuần này: doanh số Web, Shopee, Mixsport, TikTok so tuần trước và so chỉ tiêu.">Báo cáo kênh tuần</button><button data-a="aiNhanh" data-t="Soạn CTKM: ">Soạn CTKM</button></div>
