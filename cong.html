@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Cổng app Li-Ning Đông Anh</title>
+<style>
+  :root { --bg:#0f1117; --card:#181b24; --line:rgba(255,255,255,.08); --text:#f3f4f6; --sub:#9ca3af; --ok:#34d399; --wait:#fbbf24; --a1:#ff31f3; --a2:#4adbfe; }
+  @media (prefers-color-scheme: light) { :root { --bg:#f5f6f8; --card:#fff; --line:rgba(0,0,0,.08); --text:#111827; --sub:#6b7280; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { max-width:520px; margin:0 auto; padding:28px 16px 40px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  .sub { color:var(--sub); font-size:14px; margin:0 0 22px; }
+  .app { display:block; text-decoration:none; color:inherit; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px; margin-bottom:12px; transition:transform .12s; }
+  .app:active { transform:scale(.98); }
+  .app.on { border-color:transparent; background:linear-gradient(var(--card),var(--card)) padding-box, linear-gradient(90deg,var(--a1),var(--a2)) border-box; }
+  .row { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+  .name { font-weight:700; font-size:18px; }
+  .desc { color:var(--sub); font-size:14px; margin-top:4px; }
+  .tag { font-size:13px; font-weight:600; white-space:nowrap; }
+  .tag.ok { color:var(--ok); } .tag.wait { color:var(--wait); }
+  .go { margin-top:12px; font-weight:600; font-size:15px; }
+  .note { color:var(--sub); font-size:13px; margin-top:20px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Cổng app Li-Ning Đông Anh</h1>
+  <p class="sub">Lưu trang này lại. Link các app có thể đổi, trang này luôn có link mới nhất.</p>
+  <div id="list"><p class="sub">Đang tải…</p></div>
+  <p class="note" id="time"></p>
+  <p class="note">App chạy trên máy tính ở công ty. Nếu một app báo “đang khởi động lại”, đợi vài phút rồi tải lại trang. Mật khẩu đăng nhập hỏi anh Công.</p>
+</main>
+<script>
+const INFO = {
+  ccut:  { ten: 'C-Cut', mo: 'Cắt video thông minh, SFX, phụ đề' },
+  live:  { ten: 'App LIVE', mo: 'Lịch ca, phiên LIVE, xếp hạng & đánh giá host' },
+  video: { ten: 'App video', mo: 'Tạo video One shot, Review VJ, đăng TikTok' }
+};
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c])); }
+async function load() {
+  try {
+    const r = await fetch('links.json?t=' + Date.now(), { cache: 'no-store' });
+    const d = await r.json();
+    document.getElementById('list').innerHTML = d.apps.map(a => {
+      const i = INFO[a.id] || { ten: a.ten, mo: '' };
+      const ok = a.url && /^https:\/\/[a-z0-9-]+\.trycloudflare\.com\/?$/.test(a.url);
+      return ok
+        ? `<a class="app on" href="${esc(a.url)}" target="_blank" rel="noopener"><div class="row"><span class="name">${esc(i.ten)}</span><span class="tag ok">● Đang chạy</span></div><div class="desc">${esc(i.mo)}</div><div class="go">Mở app →</div></a>`
+        : `<div class="app"><div class="row"><span class="name">${esc(i.ten)}</span><span class="tag wait">● Đang khởi động lại</span></div><div class="desc">${esc(i.mo)}</div></div>`;
+    }).join('');
+    const t = new Date(d.capNhat);
+    document.getElementById('time').textContent = 'Link cập nhật lúc ' + t.toLocaleString('vi-VN');
+  } catch (e) {
+    document.getElementById('list').innerHTML = '<p class="sub">Chưa tải được danh sách, thử tải lại trang.</p>';
+  }
+}
+load();
+setInterval(load, 60000);
+</script>
+</body>
+</html>
