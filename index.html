@@ -3086,7 +3086,7 @@ function ktDonVe() {
   const PTcu = PT.filter(x => !x[6]), HTnhom = {}; HT.forEach(x => (HTnhom[x[7]] = HTnhom[x[7]] || []).push(x));
   const cards = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
     ${the('Đơn Nhanh An Khánh có HĐ', T.khopO + '/' + T.hdO, '#16A34A', 'ghép chắc theo mã đơn')}
-    ${the('HĐ sàn ghép được phiếu', T.ghepSan + '/' + T.san, '#2563EB', 'TikTok + Shopee' + (T.chinhXac != null ? ' · ' + T.chinhXac + ' khớp đúng mã đơn' : '')}
+    ${the('HĐ sàn ghép được phiếu', T.ghepSan + '/' + T.san, '#2563EB', 'TikTok + Shopee' + (T.chinhXac != null ? ' · ' + T.chinhXac + ' khớp đúng mã đơn' : ''))}
     ${the('Phiếu xuất CHƯA có hóa đơn', PTcu.length, PTcu.length ? '#DC2626' : '#16A34A', (PT.length - PTcu.length) ? '+ ' + (PT.length - PTcu.length) + ' phiếu 3 ngày gần nhất (chờ)' : '')}
     ${the('Hóa đơn chưa thấy phiếu kho', HT.length, HT.length ? '#F59E0B' : '#16A34A')}
     ${the('Lệch tiền đơn ↔ HĐ', L.length + SL.length, L.length + SL.length ? '#F59E0B' : '#16A34A')}
