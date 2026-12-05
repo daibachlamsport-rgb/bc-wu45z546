@@ -1,15 +1,15 @@
 {
-    "capNhat":  "2026-12-02T16:56:53",
+    "capNhat":  "2026-12-05T19:48:46",
     "apps":  [
                  {
                      "id":  "ccut",
                      "ten":  "C-Cut",
-                     "url":  "https://viii-leeds-combines-bandwidth.trycloudflare.com"
+                     "url":  null
                  },
                  {
                      "id":  "live",
                      "ten":  "App LIVE",
-                     "url":  "https://records-decided-most-solutions.trycloudflare.com"
+                     "url":  null
                  },
                  {
                      "id":  "video",
