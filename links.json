@@ -1,5 +1,5 @@
 {
-    "capNhat":  "2026-12-05T19:48:46",
+    "capNhat":  "2026-12-05T19:52:51",
     "apps":  [
                  {
                      "id":  "ccut",
@@ -9,7 +9,7 @@
                  {
                      "id":  "live",
                      "ten":  "App LIVE",
-                     "url":  null
+                     "url":  "https://statements-rely-editing-keeps.trycloudflare.com"
                  },
                  {
                      "id":  "video",
