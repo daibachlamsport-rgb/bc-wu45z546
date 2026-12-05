@@ -22,7 +22,7 @@ a{color:#2563EB}
   const TIEN_DO = ['Chưa quay', 'Đã quay', 'Đang dựng', 'Chờ duyệt', 'Đã đăng'];
   const LOAI_PHIEU = ['Đổi ca', 'Nghỉ phép', 'Dời lịch quay', 'Đề xuất ngân sách/đạo cụ', 'Khác'];
   const THU = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
-  const SAP_CO = ['Kế hoạch nội dung', 'Báo cáo tuần', 'KPI cá nhân'];
+  const SAP_CO = ['Kế hoạch nội dung', 'Báo cáo tuần'];
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const DAY = 864e5, vnNow = () => new Date(Date.now() + 7 * 36e5), ymd = d => d.toISOString().slice(0, 10);
   const pY = s => { const a = s.split('-').map(Number); return new Date(Date.UTC(a[0], a[1] - 1, a[2])); };
@@ -361,7 +361,7 @@ a{color:#2563EB}
 
   /* ---------- các tab ---------- */
   const TAB = {};
-  TAB.sapco = async () => { $('mk-nd').innerHTML = `<div class="mk-card"><h3>Sắp có (đợt 2–3)</h3><ul>${SAP_CO.map(x => `<li>${esc(x)}</li>`).join('')}</ul><p class="mk-n">Đã có: tài khoản, lịch làm việc, phiếu yêu cầu, lịch quay SP, trao đổi, Web & Sàn, Tồn & đẩy tồn, Trợ lý AI.</p></div>`; };
+  TAB.sapco = async () => { $('mk-nd').innerHTML = `<div class="mk-card"><h3>Sắp có (đợt 2–3)</h3><ul>${SAP_CO.map(x => `<li>${esc(x)}</li>`).join('')}</ul><p class="mk-n">Đã có: tài khoản, lịch làm việc, phiếu yêu cầu, lịch quay SP, trao đổi, Web & Sàn, Tồn & đẩy tồn, 🎯 KPI (đánh giá tháng), Trợ lý AI.</p></div>`; };
 
   TAB.tq = async () => {
     const hn = ymd(vnNow()), w = monOf(hn), w2 = addD(w, 7), m = S.me;
