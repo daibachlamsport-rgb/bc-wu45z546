@@ -86,7 +86,7 @@ a{color:#2563EB}
 
   /* 30/11/2026 TỐI ƯU TỐC ĐỘ: (1) dữ liệu đọc được nhớ trên máy -> mở tab hiện ngay, cập nhật ngầm, chỉ vẽ lại khi số thay đổi;
      (2) các lệnh đọc gọi cùng lúc được gộp thành 1 lần gọi máy chủ ("nhieu"); (3) ghi xong thì xóa bộ nhớ. */
-  const DOC = { me: 1, reqList: 1, schedGet: 1, shootGet: 1, notiList: 1, goiYGet: 1, sanGet: 1, kenhGet: 1, tonDs: 1, userList: 1, logList: 1 };
+  const DOC = { me: 1, reqList: 1, schedGet: 1, shootGet: 1, notiList: 1, goiYGet: 1, sanGet: 1, kenhGet: 1, kpiGet: 1, tonDs: 1, userList: 1, logList: 1 };
   const MOI_MS = 15000;            // dữ liệu nhớ trẻ hơn 15 giây thì không hỏi lại máy chủ
   let DEM = {}, demLuuT = null, hang = null, coNhieu = true;
   const demKhoa = (a, o) => a + JSON.stringify(o || {});
@@ -238,6 +238,7 @@ a{color:#2563EB}
     const t = [['tq', 'Tổng quan'], ['td', '💬 Trao đổi'], ['lich', 'Lịch làm việc'], ['phieu', 'Phiếu yêu cầu'], ['quay', 'Lịch quay SP'], ['kenh', '📈 Phát triển kênh']];
     if (S.me.vai === 'lead' || S.me.vai === 'admin') t.push(['ton', '📦 Tồn & đẩy tồn']);
     t.push(['san', 'Web & Sàn']);
+    t.push(['kpi', '🎯 KPI']);
     if (S.me.vai === 'lead' || S.me.vai === 'admin') t.push(['ai', '🤖 Trợ lý AI']);
     if (S.me.vai === 'admin') t.push(['tk', '⚙️ Tài khoản']);
     t.push(['sapco', 'Sắp có']); return t;
@@ -266,7 +267,7 @@ a{color:#2563EB}
       if (S.tab === 'td' && r.chat > S.chatId) chatTai(false);
     } catch (e) {}
   }
-  function refreshTab() { if (S.tab === 'ai') { aiTai(false).catch(() => {}); return; } if (['tq', 'lich', 'phieu', 'quay', 'tk', 'ton', 'san', 'kenh'].indexOf(S.tab) >= 0 && !document.activeElement.closest('form, #mk-nd input, #mk-nd textarea, #mk-nd select')) { (TAB[S.tab])().catch(() => {}); } }
+  function refreshTab() { if (S.tab === 'ai') { aiTai(false).catch(() => {}); return; } if (['tq', 'lich', 'phieu', 'quay', 'tk', 'ton', 'san', 'kenh', 'kpi'].indexOf(S.tab) >= 0 && !document.activeElement.closest('form, #mk-nd input, #mk-nd textarea, #mk-nd select')) { (TAB[S.tab])().catch(() => {}); } }
 
   /* ---------- hành động bấm ---------- */
   const ACT = {
@@ -732,6 +733,28 @@ a{color:#2563EB}
       <div class="mk-wrap"><table><tr><th>Tuần</th><th>Video</th><th>So mức</th><th>Lượt xem</th><th>View TB/video</th><th>Tương tác</th><th>GMV từ video</th></tr>${nd.tuan.map(t => `<tr><td>${ddmm(t.tu)}–${ddmm(t.den)}</td><td>${t.soVideo}</td><td>${t.soVideo < nd.muc.min ? chip('thiếu ' + (nd.muc.min - t.soVideo), 'w') : t.soVideo > nd.muc.max ? chip('vượt ' + (t.soVideo - nd.muc.max), 'r') : chip('đạt', 'ok')}</td><td>${so(t.view)}</td><td>${so(t.viewTB)}</td><td>${t.tuongTac != null ? t.tuongTac + '%' : '–'}</td><td>${trk(t.gmvVideo)}</td></tr>`).join('')}</table></div>
       <p class="mk-n">${esc(nd.ghiChu)} Tương tác = (thích + bình luận + chia sẻ + lưu) ÷ lượt xem.</p>
       <h3 style="margin-top:12px">Top video 30 ngày gần nhất (theo lượt xem)</h3><div class="mk-wrap"><table><tr><th>#</th><th>Đăng</th><th>Lượt xem</th><th>Thích</th><th>Bình luận</th><th>Chia sẻ</th><th></th></tr>${nd.top.map((x, i) => `<tr><td>${i + 1}</td><td>${ddmm(x.ngay)}</td><td>${so(x.view)}</td><td>${x.like != null ? so(x.like) : '–'}</td><td>${x.cmt != null ? so(x.cmt) : '–'}</td><td>${x.share != null ? so(x.share) : '–'}</td><td><a href="${esc(x.link)}" target="_blank" rel="noopener">Xem video ↗</a></td></tr>`).join('') || '<tr><td colspan="7" class="mk-n">Chưa có.</td></tr>'}</table></div></div>`;
+    $('mk-nd').innerHTML = h;
+  };
+
+  /* ----- KPI tháng (anh chốt 05/12/2026, chạy thử T12 + T1, chưa gắn thưởng) ----- */
+  TAB.kpi = async () => {
+    const r = await api('kpiGet'), k = r.kpi;
+    if (!k) { $('mk-nd').innerHTML = '<div class="mk-card"><h3>🎯 KPI tháng</h3><p class="mk-n">Chưa có số liệu (tự cập nhật mỗi sáng).</p></div>'; return; }
+    const ids = Object.keys(k.nguoi);
+    const xl = (d, x) => d == null ? '<span class="mk-n">chưa đủ số</span>' : chip(d + ' điểm · ' + x, x === 'A' ? 'ok' : x === 'B' ? 'ok' : x === 'C' ? 'w' : 'r');
+    const tt = t => t === 'tự động' ? chip('Tự động', 'ok') : t === 'một phần' ? chip('Một phần', 'w') : chip(t, '');
+    let h = `<div class="mk-card"><h3>🎯 KPI tháng ${esc(k.thang.slice(5))}/${esc(k.thang.slice(0, 4))} <span class="r mk-n" style="font-weight:400">số liệu đến ${ddmm(k.asOf)} · tiến độ tháng ${k.tienDoNgay}%</span></h3>
+      <p class="mk-n" style="margin:0">${k.chayThu ? chip('Chạy thử – chưa gắn thưởng', 'w') + ' ' : ''}${esc(k.thang_diem)}</p>
+      <div class="mk-grid" style="margin-top:8px">${ids.map(id => { const p = k.nguoi[id]; return `<div class="mk-k"><small>${esc(p.ten)}</small><b>${p.diem != null ? p.diem : '–'}</b><small>${p.xepLoai ? 'Xếp loại ' + p.xepLoai + ' · ' : ''}tính trên ${p.trongSoCoSo}% trọng số có số liệu</small></div>`; }).join('')}
+      <div class="mk-k"><small>Điểm chung phòng</small><b>${k.phong && k.phong.diem != null ? k.phong.diem : '–'}</b><small>${k.phong && k.phong.xepLoai ? 'Xếp loại ' + k.phong.xepLoai : 'chưa đủ số'}</small></div></div>
+      <p class="mk-n">${esc(k.ghiChu)}</p></div>`;
+    ids.forEach(id => {
+      const p = k.nguoi[id];
+      h += `<div class="mk-card"><h3>${esc(p.ten)} <span class="mk-n" style="font-weight:400">· ${esc(p.viTri)}</span><span class="r">${xl(p.diem, p.xepLoai)}</span></h3>
+        <div class="mk-wrap"><table><tr><th>Chỉ số</th><th>Trọng số</th><th>Mục tiêu</th><th>Sàn</th><th>Thực tế</th><th>Điểm</th><th>Nguồn</th></tr>
+        ${p.items.map(i => `<tr><td>${esc(i.ten)}${i.ghiChu ? `<br><span class="mk-n">${esc(i.ghiChu)}</span>` : ''}</td><td>${i.trongSo}%</td><td>${esc(i.mucTieu)}</td><td>${esc(i.san)}</td><td>${i.thuc != null ? esc(i.thuc) : '–'}</td><td>${i.diem != null ? '<b>' + i.diem + '</b>' : tt(i.trangThai)}</td><td class="mk-n">${esc(i.nguon)}</td></tr>`).join('')}
+        </table></div></div>`;
+    });
     $('mk-nd').innerHTML = h;
   };
 
