@@ -323,6 +323,7 @@ a{color:#2563EB}
     aiDuyet: async b => { await lam(b, () => api('aiDuyet', { id: Number(b.dataset.id), ok: b.dataset.ok === '1' }), b.dataset.ok === '1' ? 'Đã duyệt – AI sẽ làm ở lượt kế tiếp' : 'Đã từ chối'); await aiTai(false); },
     tkReset: async b => { if (!confirm('Cấp lại mật khẩu tạm cho ' + b.dataset.u + '? Mật khẩu cũ sẽ mất, người đó bị đăng xuất.')) return; const r = await api('userReset', { user: b.dataset.u }); S.tamHtml = tamHtml(b.dataset.u, r.tam); chuyenTab('tk'); },
     tkKhoa: async b => { const khoa = b.dataset.k === '1'; if (!confirm((khoa ? 'Khóa' : 'Mở khóa') + ' tài khoản ' + b.dataset.u + '?')) return; await api('userLock', { user: b.dataset.u, lock: khoa }); chuyenTab('tk'); },
+    kpiIn: b => kpiInPhieu(b.dataset.id),
     tkLog: async () => { const r = await api('logList'); $('mk-log').innerHTML = '<table><tr><th>Lúc</th><th>Ai</th><th>Việc</th><th>Chi tiết</th></tr>' + r.log.map(x => `<tr><td>${gio(x.time)}</td><td>${esc(x.user)}</td><td>${esc(x.event)}</td><td>${esc(x.detail)}</td></tr>`).join('') + '</table>'; }
   };
   async function lam(btn, f, okMsg) {
@@ -737,8 +738,53 @@ a{color:#2563EB}
   };
 
   /* ----- KPI tháng (anh chốt 05/12/2026, chạy thử T12 + T1, chưa gắn thưởng) ----- */
+  // Phiếu đánh giá in A4 (anh 05/12/2026: in ra để xếp loại, đánh giá từng bạn). Không có giá vốn/lợi nhuận – chỉ số trong kpiGet.
+  function kpiInPhieu(id) {
+    const k = S.kpi; if (!k) return;
+    const ids = id === '*' ? Object.keys(k.nguoi) : [id];
+    const th = k.thang.slice(5) + '/' + k.thang.slice(0, 4), y = +k.thang.slice(0, 4), m = +k.thang.slice(5, 7);
+    const cuoi = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    const so = x => x == null ? '' : String(x).replace('.', ',');
+    const o = x => `<span class="o">${x}</span>`;
+    const trang = pid => {
+      const p = k.nguoi[pid]; let quyDoi = 0;
+      const rows = p.items.map((i, n) => { const qd = i.diem != null ? Math.round(i.diem * i.trongSo) / 100 : null; if (qd != null) quyDoi += qd;
+        return `<tr><td class="c">${n + 1}</td><td>${esc(i.ten)}</td><td class="c">${i.trongSo}%</td><td>${esc(i.mucTieu)}</td><td>${esc(i.san || '')}</td><td>${i.thuc != null ? esc(i.thuc) : '<i>chưa có số tự động</i>'}</td><td class="c b">${i.diem != null ? i.diem : ''}</td><td class="c">${so(qd)}</td><td></td></tr>`; }).join('');
+      const xl = ['A', 'B', 'C', 'D'].map(x => `${p.xepLoai === x ? '☒' : '☐'} ${x}`).join('&nbsp;&nbsp;&nbsp;');
+      const dong = n => Array.from({ length: n }, () => '<div class="ln"></div>').join('');
+      return `<section class="pg">
+      <div class="hd"><div><b>HERO SPORT · LI-NING ĐÔNG ANH</b><br>Phòng Marketing</div><div class="r">Số liệu đến: ${ddmm(k.asOf)}/${y}<br>${k.chayThu ? 'Bản chạy thử – chưa gắn thưởng' : ''}</div></div>
+      <h1>PHIẾU ĐÁNH GIÁ KẾT QUẢ CÔNG VIỆC</h1><div class="sub">Tháng ${th} (từ 01/${th} đến ${cuoi}/${th})</div>
+      <table class="tt"><tr><td>Họ và tên: <b>${esc(p.ten)}</b></td><td>Vị trí: <b>${esc(p.viTri || '')}</b></td></tr></table>
+      <h2>I. KẾT QUẢ THEO CHỈ SỐ KPI</h2>
+      <table class="kp"><tr><th>STT</th><th>Chỉ số</th><th>Trọng số</th><th>Mục tiêu (100 điểm)</th><th>Mức sàn (60 điểm)</th><th>Thực tế</th><th>Điểm</th><th>Điểm × trọng số</th><th>Quản lý chấm</th></tr>${rows}
+      <tr class="sum"><td colspan="6">Tổng điểm${!p.trongSoCoSo ? ' (chưa chỉ số nào có số tự động – quản lý chấm ở cột cuối)' : p.trongSoCoSo < 100 ? ` (máy tính trên ${p.trongSoCoSo}% trọng số có số liệu; phần còn lại quản lý chấm ở cột cuối)` : ''}</td><td class="c b" colspan="2">${p.diem != null ? p.diem : '……'}</td><td></td></tr></table>
+      <p class="nh">Cách chấm: đạt mục tiêu = 100 điểm, chạm mức sàn = 60 điểm, cao nhất 120 điểm. Xếp loại: A ≥ 90 · B 75–89 · C 60–74 · D < 60.</p>
+      <table class="tt"><tr><td>Tổng điểm chốt: ${o('')} điểm</td><td>Xếp loại: ${xl}</td></tr></table>
+      <h2>II. NHÂN VIÊN TỰ ĐÁNH GIÁ</h2><div class="lb">Việc làm tốt trong tháng:</div>${dong(2)}<div class="lb">Việc chưa đạt, nguyên nhân:</div>${dong(2)}<div class="lb">Đề xuất, cần hỗ trợ:</div>${dong(1)}
+      <h2>III. NHẬN XÉT CỦA QUẢN LÝ</h2><div class="lb">Ưu điểm:</div>${dong(2)}<div class="lb">Cần cải thiện:</div>${dong(2)}<div class="lb">Mục tiêu tháng sau:</div>${dong(1)}
+      <h2>IV. Ý KIẾN CỦA GIÁM ĐỐC</h2>${dong(2)}
+      <div class="ngay">Ngày ...... tháng ...... năm ${m === 12 ? y + 1 : y}</div>
+      <div class="ky"><div>NGƯỜI ĐƯỢC ĐÁNH GIÁ<br><i>(ký, ghi rõ họ tên)</i><br><br><br><br>${esc(p.ten)}</div><div>QUẢN LÝ TRỰC TIẾP<br><i>(ký, ghi rõ họ tên)</i></div><div>GIÁM ĐỐC<br><i>(ký, ghi rõ họ tên)</i></div></div>
+</section>`;
+    };
+    const css = `@page{size:A4;margin:12mm 12mm 12mm 14mm}*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;font-size:11.5px;color:#111;margin:0}
+      .pg{page-break-after:always}.pg:last-child{page-break-after:auto}.hd{display:flex;justify-content:space-between;font-size:11px;border-bottom:1.5px solid #111;padding-bottom:4px}.r{text-align:right}
+      h1{text-align:center;font-size:17px;margin:12px 0 2px}.sub{text-align:center;margin-bottom:8px}h2{font-size:12.5px;margin:10px 0 4px}
+      table{width:100%;border-collapse:collapse}.tt td{padding:3px 0;font-size:12px}.kp th,.kp td{border:1px solid #444;padding:3px 4px;vertical-align:top}.kp th{background:#eee;font-size:10.5px}
+      .kp th:nth-child(1){width:4%}.kp th:nth-child(2){width:23%}.kp th:nth-child(3){width:7%}.kp th:nth-child(4){width:16%}.kp th:nth-child(5){width:11%}.kp th:nth-child(6){width:15%}.kp th:nth-child(7){width:6%}.kp th:nth-child(8){width:8%}.kp th:nth-child(9){width:10%}.c{text-align:center}.b{font-weight:700}.sum td{font-weight:700;background:#f5f5f5}.nh{font-size:10px;color:#333;margin:3px 0 6px}
+      .o{display:inline-block;min-width:60px;border-bottom:1px dotted #111}.lb{margin-top:4px}.ln{border-bottom:1px dotted #777;height:17px}
+      .ky{display:flex;justify-content:space-between;text-align:center;margin-top:4px;font-weight:700}.ky div{width:32%}.ky i{font-weight:400;font-size:10px}.ngay{text-align:right;margin-top:12px;font-style:italic;font-size:11px}`;
+    const html = `<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>Phieu danh gia KPI ${th}</title><style>${css}</style></head><body>${ids.map(trang).join('')}<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>`;
+    const w = window.open('', '_blank');
+    if (w) { w.document.open(); w.document.write(html); w.document.close(); return; }
+    const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'; document.body.appendChild(f);
+    f.contentDocument.open(); f.contentDocument.write(html.replace(/<script>[\s\S]*?<\/script>/, '')); f.contentDocument.close();
+    setTimeout(() => { f.contentWindow.focus(); f.contentWindow.print(); setTimeout(() => f.remove(), 60000); }, 400);
+  }
   TAB.kpi = async () => {
     const r = await api('kpiGet'), k = r.kpi;
+    S.kpi = k;
     if (!k) { $('mk-nd').innerHTML = '<div class="mk-card"><h3>🎯 KPI tháng</h3><p class="mk-n">Chưa có số liệu (tự cập nhật mỗi sáng).</p></div>'; return; }
     const ids = Object.keys(k.nguoi);
     const xl = (d, x) => d == null ? '<span class="mk-n">chưa đủ số</span>' : chip(d + ' điểm · ' + x, x === 'A' ? 'ok' : x === 'B' ? 'ok' : x === 'C' ? 'w' : 'r');
@@ -747,10 +793,10 @@ a{color:#2563EB}
       <p class="mk-n" style="margin:0">${k.chayThu ? chip('Chạy thử – chưa gắn thưởng', 'w') + ' ' : ''}${esc(k.thang_diem)}</p>
       <div class="mk-grid" style="margin-top:8px">${ids.map(id => { const p = k.nguoi[id]; return `<div class="mk-k"><small>${esc(p.ten)}</small><b>${p.diem != null ? p.diem : '–'}</b><small>${p.xepLoai ? 'Xếp loại ' + p.xepLoai + ' · ' : ''}tính trên ${p.trongSoCoSo}% trọng số có số liệu</small></div>`; }).join('')}
       <div class="mk-k"><small>Điểm chung phòng</small><b>${k.phong && k.phong.diem != null ? k.phong.diem : '–'}</b><small>${k.phong && k.phong.xepLoai ? 'Xếp loại ' + k.phong.xepLoai : 'chưa đủ số'}</small></div></div>
-      <p class="mk-n">${esc(k.ghiChu)}</p></div>`;
+      <p class="mk-n">${esc(k.ghiChu)}</p>${ids.length > 1 ? '<p class="mk-row" style="margin:6px 0 0"><button class="mk-btn p" data-a="kpiIn" data-id="*">🖨 In phiếu đánh giá cả phòng</button></p>' : ''}</div>`;
     ids.forEach(id => {
       const p = k.nguoi[id];
-      h += `<div class="mk-card"><h3>${esc(p.ten)} <span class="mk-n" style="font-weight:400">· ${esc(p.viTri)}</span><span class="r">${xl(p.diem, p.xepLoai)}</span></h3>
+      h += `<div class="mk-card"><h3>${esc(p.ten)} <span class="mk-n" style="font-weight:400">· ${esc(p.viTri)}</span><span class="r">${xl(p.diem, p.xepLoai)} <button class="mk-btn s" data-a="kpiIn" data-id="${esc(id)}">🖨 In phiếu</button></span></h3>
         <div class="mk-wrap"><table><tr><th>Chỉ số</th><th>Trọng số</th><th>Mục tiêu</th><th>Sàn</th><th>Thực tế</th><th>Điểm</th><th>Nguồn</th></tr>
         ${p.items.map(i => `<tr><td>${esc(i.ten)}${i.ghiChu ? `<br><span class="mk-n">${esc(i.ghiChu)}</span>` : ''}</td><td>${i.trongSo}%</td><td>${esc(i.mucTieu)}</td><td>${esc(i.san)}</td><td>${i.thuc != null ? esc(i.thuc) : '–'}</td><td>${i.diem != null ? '<b>' + i.diem + '</b>' : tt(i.trangThai)}</td><td class="mk-n">${esc(i.nguon)}</td></tr>`).join('')}
         </table></div></div>`;
