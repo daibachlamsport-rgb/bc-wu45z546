@@ -2762,6 +2762,7 @@ function ktHdEmail() {
   Object.values(EM).forEach(o => { luc = o.luc || luc; (o.rows || []).forEach(r => {
     const tt = String(r[14] || '');
     const kh = String(r[5] || '1') + String(r[6] || ''), so = parseInt(r[7], 10) || 0, ngay = String(r[8] || '').slice(0, 10), ks = kh.toUpperCase() + '|' + so;
+    if (/(điều chỉnh|thay đổi) h[oó][aá] đơn/i.test(String(r[15] || ''))) return; // 05/12 anh: mail thông báo điều chỉnh/thay đổi HĐ -> bỏ qua, không kiểm
     if (/kiểm tay|LỖI/i.test(tt)) kiem.push(Object.assign(r.slice(), { ks }));
     if (/hộ kinh doanh|CHƯA RÕ/i.test(tt) && so && r[6]) nghi.push({ ks, ngay, r });
     if (!/^OK/.test(tt)) return;
