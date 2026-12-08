@@ -3839,6 +3839,33 @@ window.MKT_URL = "https://script.google.com/macros/s/AKfycbz3nygb0xU0mrrmRsp57zP
     dz.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) tonUp(f); });
   };
 
+
+  /* Hiệu quả CTKM (08/12/2026): web theo CTKM cài trên web, sàn theo chiến dịch đã đăng ký, ngoài sàn theo kênh nhanh. Tiền: triệu đồng 2 số lẻ */
+  function veKm(k) {
+    const t2 = v => v == null ? '–' : (v / 1e6).toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), pc = v => v == null ? '–' : (v > 0 ? '▲ ' : v < 0 ? '▼ ' : '') + Math.abs(v).toLocaleString('vi-VN') + '%', mau = v => v == null ? '' : v >= 0 ? '#15803D' : '#DC2626';
+    const d2 = s2 => s2 ? s2.slice(8, 10) + '/' + s2.slice(5, 7) : '';
+    if (!k.web && !k.ngoai) return `<div class="mk-card"><h3>Hiệu quả chương trình khuyến mại</h3><p class="mk-n" style="margin:0">${esc(k.ghiChu || '')}</p></div>`;
+    let h = `<div class="mk-card"><h3>Hiệu quả chương trình khuyến mại <span class="r mk-n" style="font-weight:400">cập nhật ${esc(k.at || '')} · triệu đồng</span></h3><p class="mk-n" style="margin:0 0 6px">${esc(k.ghiChu || '')}</p>${(k.loi || []).length ? '<p class="mk-n" style="color:#DC2626">Chưa đọc được: ' + esc(k.loi.join('; ')) + '</p>' : ''}`;
+    // 1. Web
+    h += '<h4 style="margin:10px 0 4px">1. Web – theo CTKM đang cài trên web</h4>';
+    for (const w of k.web || []) {
+      if (w.loi) { h += `<p class="mk-n"><b>${esc(w.ten)}</b>: chưa đọc được (${esc(w.loi)})</p>`; continue; }
+      const n = w.tong.nay, tr0 = w.tong.truoc;
+      h += `<p style="margin:6px 0 2px"><b>${esc(w.ten)}</b> <span class="mk-n">· ${d2(w.kyNay[0])}–${d2(w.kyNay[1])}: ${so(n.don)} đơn / ${t2(n.ds)} · đơn dùng CTKM ${so(n.donCo)} (${n.don ? Math.round(n.donCo / n.don * 100) : 0}%), doanh số ${t2(n.dsCo)}, tiền giảm ${t2(n.giam)} · cùng kỳ T trước: ${so(tr0.don)} đơn / ${t2(tr0.ds)}</span></p>
+        <div class="mk-wrap"><table><tr><th>CTKM</th><th>Loại</th><th>Thời gian</th><th>Điều kiện</th><th>Trạng thái</th><th>Đơn</th><th>Doanh số</th><th>Tiền giảm</th><th>% giảm</th><th>Giá trị TB/đơn</th></tr>${(w.ct || []).map(c => `<tr><td><b>${esc(c.ten)}</b></td><td>${esc(c.loai)}</td><td>${d2(c.tu)}–${c.den ? d2(c.den) : '…'}</td><td>${esc(c.dieuKien || '')}</td><td>${c.trangThai === 'Đang chạy' ? chip('Đang chạy', 'ok') : chip(c.trangThai, 'n')}</td><td>${so(c.don)}</td><td>${t2(c.ds)}</td><td>${t2(c.giam)}</td><td>${c.tyLeGiam != null ? c.tyLeGiam + '%' : '–'}</td><td>${c.giaTriTB ? so(c.giaTriTB) + 'đ' : '–'}</td></tr>`).join('') || '<tr><td colspan="10">Không có CTKM nào trong kỳ</td></tr>'}</table></div>`;
+    }
+    // 2. Sàn
+    h += '<h4 style="margin:12px 0 4px">2. Sàn – theo chiến dịch đã đăng ký</h4>';
+    const S2 = k.san || [];
+    if (!S2.length) h += `<p class="mk-n">${esc(k.sanGhiChu || 'Chưa có chiến dịch.')}</p>`;
+    else h += `<div class="mk-wrap"><table><tr><th>Sàn</th><th>Chiến dịch</th><th>Thời gian</th><th>Phạm vi</th><th>Trạng thái</th><th>Đơn/ngày trong kỳ</th><th>Doanh số/ngày trong kỳ</th><th>Doanh số/ngày 7 ngày trước</th><th>Tăng</th><th>Tỷ lệ hủy (kỳ / trước)</th></tr>${S2.map(c => c.khongDo ? `<tr><td>${c.san === 'tiktok' ? 'TikTok' : 'Shopee'}</td><td><b>${esc(c.ten)}</b><div class="mk-n" style="margin:0;font-size:11px">${esc(c.loai)}</div></td><td>${c.tu ? d2(c.tu) + '–' + d2(c.den) : '–'}</td><td>${c.soSP != null ? so(c.soSP) + ' SP' : '–'}</td><td>${esc(c.trangThai || '')}</td><td colspan="5" class="mk-n">${esc(c.ghiChu || 'Không tách được đơn riêng của chiến dịch')}</td></tr>` : `<tr><td>${c.san === 'tiktok' ? 'TikTok' : 'Shopee'}</td><td><b>${esc(c.ten)}</b><div class="mk-n" style="margin:0;font-size:11px">${esc(c.loai)}</div></td><td>${d2(c.tu)}–${d2(c.den)}</td><td>${esc(c.phamVi)}${c.soSP ? ' (' + so(c.soSP) + ' SP)' : ''}</td><td>${c.trangThai === 'Đang chạy' ? chip('Đang chạy', 'ok') : chip(c.trangThai, 'n')}</td><td>${c.ky ? so(c.ky.donNgay) : '–'}</td><td>${c.ky ? t2(c.ky.dsNgay) : '–'}</td><td>${t2(c.truoc.dsNgay)}</td><td><b style="color:${mau(c.tangDsNgay)}">${pc(c.tangDsNgay)}</b></td><td>${c.ky ? c.ky.tyLeHuy + '%' : '–'} / ${c.truoc.tyLeHuy != null ? c.truoc.tyLeHuy + '%' : '–'}</td></tr>`).join('')}</table></div><p class="mk-n">Đơn đặt trên sàn đã về nhanh.vn (không tính đơn hủy), so trung bình/ngày trong kỳ chiến dịch (đến hôm qua) với 7 ngày trước kỳ. Chiến dịch toàn shop nên số tăng gồm cả tác động của QC, LIVE cùng lúc.</p>`;
+    // 3. Ngoài sàn
+    const N = k.ngoai || {}, K = N.kenh || [];
+    h += `<h4 style="margin:12px 0 4px">3. Kênh ngoài sàn – theo kênh trên nhanh (${d2((N.kyNay || [])[0])}–${d2((N.kyNay || [])[1])}, so cùng kỳ ${d2((N.kyTruoc || [])[0])}–${d2((N.kyTruoc || [])[1])})</h4>`;
+    if ((N.ct || []).length) h += `<p class="mk-n" style="margin:0 0 4px">CTKM áp dụng kênh ngoài sàn: ${N.ct.map(c => `<b>${esc(c.ten)}</b> (${d2(c.tu)}–${d2(c.den)})`).join(' · ')}</p>`;
+    h += `<div class="mk-wrap"><table><tr><th>Kênh</th><th>Đơn</th><th>Doanh số</th><th>Tiền giảm</th><th>% giảm</th><th>Đơn có giảm</th><th>Hàng PLC (SL / doanh số)</th><th>Cùng kỳ T trước</th><th>Doanh số tăng</th></tr>${K.map(x => `<tr><td><b>${esc(x.ten)}</b>${x.laCtv ? '<div class="mk-n" style="margin:0;font-size:11px">tiền giảm = chiết khấu CTV</div>' : ''}</td><td>${so(x.nay.don)}</td><td>${t2(x.nay.ds)}</td><td>${t2(x.nay.giam)}</td><td>${x.tyLeGiam != null ? x.tyLeGiam + '%' : '–'}</td><td>${so(x.nay.donCoGiam)}</td><td>${x.nay.plcSl ? so(x.nay.plcSl) + ' / ' + t2(x.nay.plcDs) : '–'}</td><td>${so(x.truoc.don)} đơn / ${t2(x.truoc.ds)}</td><td><b style="color:${mau(x.tangDs)}">${pc(x.tangDs)}</b></td></tr>`).join('')}</table></div><p class="mk-n">Doanh số sau giảm, gồm VAT, không tính đơn hủy. Đơn web/mixsport đã tính ở phần 1.</p></div>`;
+    return h;
+  }
   /* ----- Web & Sàn ----- */
   TAB.san = async () => {
     const [rs, kg] = await Promise.all([api('sanGet'), api('kenhGet').catch(() => ({ kenh: null }))]), r = rs.san, m = S.me, tong = m.vai === 'admin' || m.vai === 'lead';
@@ -3861,7 +3888,8 @@ window.MKT_URL = "https://script.google.com/macros/s/AKfycbz3nygb0xU0mrrmRsp57zP
       h += `<div class="mk-card"><h3>KPI – ${esc(v.ten || k)}</h3>${v.phamVi ? `<p class="mk-n" style="margin:0 0 6px">${esc(v.phamVi)}</p>` : ''}` + Object.entries(v.nhom).map(([g, arr]) => !Array.isArray(arr) || !arr.length ? '' : `<b>${esc(TEN[g] || g)}</b><div class="mk-wrap"><table><tr><th>Chỉ số</th><th>T10</th><th>T11</th><th>Mục tiêu</th><th>Cảnh báo</th></tr>${arr.map(it => `<tr><td>${esc(it.ten)}<div class="mk-n" style="margin:0;font-size:11px">${esc(it.phuTrach || '')}</div></td><td>${it.t10 != null ? so(it.t10) : '–'}</td><td>${it.t11 != null ? so(it.t11) : '–'}${it.t11GhiChu ? `<div class="mk-n" style="margin:0;font-size:11px">${esc(it.t11GhiChu)}</div>` : ''}</td><td>${it.mucTieu != null ? so(it.mucTieu) : it.mucTieuThang != null ? so(it.mucTieuThang) : '–'} ${esc(it.donVi || '')}</td><td>${esc(it.canhBao || '')}</td></tr>`).join('')}</table></div>`).join('') + '</div>';
     }
     if (tong) {
-      h += `<div class="mk-card"><h3>Hiệu quả chương trình khuyến mại</h3><p class="mk-n" style="margin:0">${esc((r.km || {}).ghiChu || '')}</p></div>
+      h += veKm(r.km || {});
+      h += `
       <div class="mk-card"><h3>Việc tồn đọng sàn / web</h3>${(r.viec || []).map(x => `<div class="mk-item"><div class="t"><b>${esc(x.text)}</b>${x.kenh ? chip(x.kenh, 'b') : ''}${x.st === 'xong' ? chip('Xong', 'ok') : chip('Mở', 'w')}</div><div class="mk-n" style="margin:2px 0">${esc(tenCua(x.user))} · ${dmy(x.time)}</div><button class="mk-btn s" data-a="viecXong" data-id="${x.id}" data-mo="${x.st === 'xong' ? 1 : 0}">${x.st === 'xong' ? 'Mở lại' : '✓ Xong'}</button></div>`).join('') || '<p class="mk-n">Chưa có việc nào.</p>'}
         <div class="mk-row"><input id="mk-viec-in" placeholder="Việc cần xử lý (vd: Shopee – sửa 1.200 SP thiếu tổ chức chịu trách nhiệm)" style="flex:1;min-width:200px"><select id="mk-viec-kenh"><option>Web</option><option>Shopee</option><option>TikTok</option><option>Mixsport</option></select><button class="mk-btn p" data-a="viecThem">+ Thêm</button></div></div>`;
     }
