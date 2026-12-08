@@ -86,7 +86,7 @@ a{color:#2563EB}
 
   /* 30/11/2026 TỐI ƯU TỐC ĐỘ: (1) dữ liệu đọc được nhớ trên máy -> mở tab hiện ngay, cập nhật ngầm, chỉ vẽ lại khi số thay đổi;
      (2) các lệnh đọc gọi cùng lúc được gộp thành 1 lần gọi máy chủ ("nhieu"); (3) ghi xong thì xóa bộ nhớ. */
-  const DOC = { me: 1, reqList: 1, schedGet: 1, shootGet: 1, notiList: 1, goiYGet: 1, sanGet: 1, kenhGet: 1, kpiGet: 1, tonDs: 1, userList: 1, logList: 1 };
+  const DOC = { me: 1, reqList: 1, schedGet: 1, shootGet: 1, notiList: 1, goiYGet: 1, sanGet: 1, kenhGet: 1, kpiGet: 1, webGet: 1, tkNgayGet: 1, tonDs: 1, userList: 1, logList: 1 };
   const MOI_MS = 15000;            // dữ liệu nhớ trẻ hơn 15 giây thì không hỏi lại máy chủ
   let DEM = {}, demLuuT = null, hang = null, coNhieu = true;
   const demKhoa = (a, o) => a + JSON.stringify(o || {});
@@ -238,6 +238,7 @@ a{color:#2563EB}
     const t = [['tq', 'Tổng quan'], ['td', '💬 Trao đổi'], ['lich', 'Lịch làm việc'], ['phieu', 'Phiếu yêu cầu'], ['quay', 'Lịch quay SP'], ['kenh', '📈 Phát triển kênh']];
     if (S.me.vai === 'lead' || S.me.vai === 'admin') t.push(['ton', '📦 Tồn & đẩy tồn']);
     t.push(['san', 'Web & Sàn']);
+    if (S.me.vai === 'lead' || S.me.vai === 'admin') { t.push(['web', '🌐 Web & QC Google']); t.push(['ngay', '📋 Công việc hằng ngày']); }
     t.push(['kpi', '🎯 KPI']);
     if (S.me.vai === 'lead' || S.me.vai === 'admin') t.push(['ai', '🤖 Trợ lý AI']);
     if (S.me.vai === 'admin') t.push(['tk', '⚙️ Tài khoản']);
@@ -267,7 +268,7 @@ a{color:#2563EB}
       if (S.tab === 'td' && r.chat > S.chatId) chatTai(false);
     } catch (e) {}
   }
-  function refreshTab() { if (S.tab === 'ai') { aiTai(false).catch(() => {}); return; } if (['tq', 'lich', 'phieu', 'quay', 'tk', 'ton', 'san', 'kenh', 'kpi'].indexOf(S.tab) >= 0 && !document.activeElement.closest('form, #mk-nd input, #mk-nd textarea, #mk-nd select')) { (TAB[S.tab])().catch(() => {}); } }
+  function refreshTab() { if (S.tab === 'ai') { aiTai(false).catch(() => {}); return; } if (['tq', 'lich', 'phieu', 'quay', 'tk', 'ton', 'san', 'kenh', 'kpi', 'web', 'ngay'].indexOf(S.tab) >= 0 && !document.activeElement.closest('form, #mk-nd input, #mk-nd textarea, #mk-nd select')) { (TAB[S.tab])().catch(() => {}); } }
 
   /* ---------- hành động bấm ---------- */
   const ACT = {
@@ -308,6 +309,7 @@ a{color:#2563EB}
     chatGui: () => chatGui(), chatKem: () => $('mk-file').click(),
     nhac: b => { const t = $('mk-nhap'); t.value += (t.value && !/\s$/.test(t.value) ? ' ' : '') + '@' + b.dataset.u + ' '; t.focus(); },
     // tài khoản
+    ngayChon: b => { S.ngaySo = Number(b.dataset.n) || 31; chuyenTab('ngay'); },
     kenhChon: b => { S.kenhSel = b.dataset.k; chuyenTab('kenh'); },
     tonChon: () => $('mk-tonf').click(),
     tonHuy: async b => { if (!confirm('Hủy lần đẩy này?')) return; await lam(b, () => api('tonHuy', { id: Number(b.dataset.id) }), 'Đã hủy'); chuyenTab('ton'); },
@@ -655,6 +657,73 @@ a{color:#2563EB}
       h += `<div class="mk-card"><h3>Hiệu quả chương trình khuyến mại</h3><p class="mk-n" style="margin:0">${esc((r.km || {}).ghiChu || '')}</p></div>
       <div class="mk-card"><h3>Việc tồn đọng sàn / web</h3>${(r.viec || []).map(x => `<div class="mk-item"><div class="t"><b>${esc(x.text)}</b>${x.kenh ? chip(x.kenh, 'b') : ''}${x.st === 'xong' ? chip('Xong', 'ok') : chip('Mở', 'w')}</div><div class="mk-n" style="margin:2px 0">${esc(tenCua(x.user))} · ${dmy(x.time)}</div><button class="mk-btn s" data-a="viecXong" data-id="${x.id}" data-mo="${x.st === 'xong' ? 1 : 0}">${x.st === 'xong' ? 'Mở lại' : '✓ Xong'}</button></div>`).join('') || '<p class="mk-n">Chưa có việc nào.</p>'}
         <div class="mk-row"><input id="mk-viec-in" placeholder="Việc cần xử lý (vd: Shopee – sửa 1.200 SP thiếu tổ chức chịu trách nhiệm)" style="flex:1;min-width:200px"><select id="mk-viec-kenh"><option>Web</option><option>Shopee</option><option>TikTok</option><option>Mixsport</option></select><button class="mk-btn p" data-a="viecThem">+ Thêm</button></div></div>`;
+    }
+    $('mk-nd').innerHTML = h;
+  };
+
+
+  /* ----- 🌐 Web & QC Google (08/12/2026, anh giao Hòa quản lý) ----- */
+  const trd = v => v == null ? '–' : (v / 1e6).toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const dong = v => v == null ? '–' : Math.round(v).toLocaleString('vi-VN') + 'đ';
+  const pct1 = (a, b) => b ? (a / b * 100).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + '%' : '–';
+  TAB.web = async () => {
+    const r = await api('webGet'), w = r.web;
+    if (!w) { $('mk-nd').innerHTML = '<div class="mk-card"><h3>🌐 Web & QC Google</h3><p class="mk-n">Chưa có số liệu (tự cập nhật mỗi sáng cùng báo cáo 07:25).</p></div>'; return; }
+    const ym = w.homNay.slice(0, 7), th = w.thang[ym] || {}, ymT = Object.keys(w.thang).filter(k => k !== ym)[0], tt = ymT ? w.thang[ymT] : null, g = w.gads || {}, gt = g.thang || {};
+    const ngayT = w.ngay.filter(x => x.d >= ym + '-01'), sN = ngayT.length;
+    const roas = gt.cost ? (th.dsGoogle || 0) / gt.cost : null;
+    let h = `<p class="mk-n" style="margin:0 0 8px">${esc(w.ghiChu)} Cập nhật ${esc(w.at)}.${w.loiHv ? ' <b style="color:#DC2626">Chưa đọc được Haravan: ' + esc(w.loiHv) + '</b>' : ''} Đơn vị: triệu đồng (đơn giá ghi đủ đồng).</p>`;
+    // 1. Tổng tháng
+    h += `<div class="mk-card"><h3>1. Web liningvietnam.com.vn – tháng ${ym.slice(5)}/${ym.slice(0, 4)} (đến ${dm(w.homNay)})</h3><div class="mk-grid" style="margin:0">
+      <div class="mk-k"><small>Đơn hợp lệ</small><b>${so(th.don)}</b><small>hủy ${so(th.huy)} · TB ${(th.don / Math.max(1, sN)).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} đơn/ngày</small></div>
+      <div class="mk-k"><small>Doanh số đặt</small><b>${trd(th.ds)}</b><small>giá trị TB ${th.don ? dong(th.ds / th.don) : '–'}/đơn</small></div>
+      <div class="mk-k"><small>Khách đến từ Google</small><b>${so(th.donGoogle)} đơn</b><small>${trd(th.dsGoogle)} · ${pct1(th.donGoogle, th.don)} số đơn</small></div>
+      ${tt ? `<div class="mk-k"><small>Cùng kỳ tháng trước (1–${w.homNay.slice(8)})</small><b>${so(tt.cungKyDon)} đơn</b><small>${trd(tt.cungKyDs)} · cả T${ymT.slice(5)}: ${so(tt.don)} đơn / ${trd(tt.ds)}</small></div>` : ''}
+    </div></div>`;
+    // 2. Google Ads
+    const ns = g.nganSach;
+    h += `<div class="mk-card"><h3>2. Quảng cáo Google Ads <span class="r mk-n" style="font-weight:400">tài khoản ${esc(g.taiKhoan || '')} · đọc ${esc(g.docLuc || '')}</span></h3><div class="mk-grid" style="margin:0">
+      <div class="mk-k"><small>Chi phí tháng (theo ngày)</small><b>${trd(gt.cost)}</b><small>TB 7 ngày ${dong(g.chiTB7)}/ngày${ns ? ' · ngân sách tháng ' + trd(ns.thang) + (ns.gomThue ? ' (gồm thuế)' : '') : ''}</small></div>
+      <div class="mk-k"><small>Lượt nhấp / hiển thị</small><b>${so(gt.clicks)}</b><small>${so(gt.impr)} hiển thị · CTR ${pct1(gt.clicks, gt.impr)} · ${gt.clicks ? dong(gt.cost / gt.clicks) : '–'}/nhấp</small></div>
+      <div class="mk-k"><small>Chuyển đổi Google Ads tự ghi</small><b>${so(gt.conv)}</b><small>giá trị ${trd(gt.convValue)}</small></div>
+      <div class="mk-k"><small>ROAS ước tính</small><b>${roas != null ? roas.toLocaleString('vi-VN', { maximumFractionDigits: 1 }) : '–'}</b><small>doanh số đơn từ Google ÷ chi phí QC (gồm cả khách Google tự nhiên)</small></div>
+      <div class="mk-k"><small>Số dư tài khoản</small><b style="color:${g.soNgayConTien != null && g.soNgayConTien < 5 ? '#DC2626' : 'inherit'}">${trd(g.soDu)}</b><small>${g.soNgayConTien != null ? 'đủ khoảng ' + g.soNgayConTien + ' ngày' : ''}${g.napGanNhat ? ' · nạp gần nhất ' + dm(g.napGanNhat.ngay) + ' ' + trd(g.napGanNhat.soTien) : ''}</small></div>
+    </div>
+    ${(g.chienDich || []).length ? `<div class="mk-wrap" style="margin-top:8px"><table><tr><th>Chiến dịch (7 ngày qua)</th><th>Ngân sách/ngày</th><th>Chi phí</th><th>Hiển thị</th><th>Nhấp</th><th>Chuyển đổi</th><th>Giá trị CĐ</th></tr>${g.chienDich.map(c => `<tr><td>${esc(c.ten)}</td><td>${dong(c.nganSachNgay)}</td><td>${trd(c.cost)}</td><td>${so(c.impr)}</td><td>${so(c.clicks)}</td><td>${so(c.conv)}</td><td>${trd(c.convValue)}</td></tr>`).join('')}</table></div>` : ''}
+    <p class="mk-n">${g.hocDen && w.homNay < g.hocDen ? '⏳ Chiến dịch đang trong giai đoạn học máy đến ' + dm(g.hocDen) + ': KHÔNG đổi ngân sách / mục tiêu trước ngày này. ' : ''}${ns && ns.dieuKien ? esc(ns.dieuKien) + ' ' : ''}Mọi thay đổi ngân sách, nạp tiền do anh quyết.</p></div>`;
+    // 3. Merchant Center
+    const mc = w.merchant;
+    h += `<div class="mk-card"><h3>3. Google Merchant Center (sản phẩm trên Google Shopping)</h3>${mc ? `<div class="mk-grid" style="margin:0"><div class="mk-k"><small>SP được duyệt</small><b>${so(mc.duyet)}</b></div><div class="mk-k"><small>Bị từ chối</small><b style="color:${mc.tuChoi ? '#DC2626' : 'inherit'}">${so(mc.tuChoi)}</b><small>đang xét ${so(mc.dangXet)}</small></div><div class="mk-k"><small>Lượt nhấp 28 ngày</small><b>${so(mc.nhap28)}</b></div></div>${(mc.luuY || []).length ? '<ul class="mk-n">' + mc.luuY.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : ''}<p class="mk-n">Đọc lúc ${esc(mc.docLuc || '')}.</p>` : '<p class="mk-n">Chưa có số Merchant Center.</p>'}</div>`;
+    // 4. Theo ngày
+    const ds = w.ngay.slice(-31).reverse();
+    h += `<div class="mk-card"><h3>4. Theo ngày (31 ngày gần nhất)</h3><div class="mk-wrap"><table><tr><th>Ngày</th><th>Đơn web</th><th>Hủy</th><th>Doanh số</th><th>Google</th><th>Facebook</th><th>Trực tiếp</th><th>Khác</th><th>Chi QC Google</th><th>Nhấp</th><th>Hiển thị</th><th>CĐ Ads</th><th>SP mới lên web</th></tr>${ds.map(x => { const q = x.gg; return `<tr><td>${dm(x.d)}</td><td><b>${x.don || ''}</b></td><td>${x.huy || ''}</td><td>${x.ds ? trd(x.ds) : ''}</td><td>${x.nguon.google || ''}</td><td>${x.nguon.facebook || ''}</td><td>${x.nguon.truc || ''}</td><td>${(x.nguon.khac + x.nguon.tiktok) || ''}</td><td>${q ? trd(q.cost) : ''}</td><td>${q ? so(q.clicks) : ''}</td><td>${q ? so(q.impr) : ''}</td><td>${q && q.conv ? so(q.conv) : ''}</td><td>${x.spMoiWeb || ''}</td></tr>`; }).join('')}</table></div><p class="mk-n">Ô trống = 0 hoặc chưa có số (Google Ads đọc mỗi sáng, ngày hôm nay chưa có).</p></div>`;
+    // 5. SP + trang
+    h += `<div class="mk-grid"><div class="mk-card" style="margin:0"><h3>5. Sản phẩm bán trên web tháng này</h3><div class="mk-wrap"><table><tr><th>Sản phẩm</th><th>SL</th><th>Doanh số</th></tr>${(w.topSP || []).map(x => `<tr><td>${esc(x.ten)}</td><td>${so(x.sl)}</td><td>${trd(x.ds)}</td></tr>`).join('') || '<tr><td colspan="3">Chưa có</td></tr>'}</table></div></div>
+      <div class="mk-card" style="margin:0"><h3>6. Trang khách vào đầu tiên (đơn tháng này)</h3><div class="mk-wrap"><table><tr><th>Trang</th><th>Đơn</th><th>Doanh số</th></tr>${(w.trangDen || []).map(x => `<tr><td><a href="https://liningvietnam.com.vn${esc(x.trang)}" target="_blank" rel="noopener">${esc(x.trang)}</a></td><td>${so(x.don)}</td><td>${trd(x.ds)}</td></tr>`).join('')}</table></div><p class="mk-n">Trang nào ra đơn nhiều → ưu tiên làm đẹp ảnh, giá, mô tả.</p></div></div>`;
+    if (w.spMoiThieuAnhTong) h += `<div class="mk-card"><h3>⚠️ SP mới tạo trên web chưa có ảnh: ${so(w.spMoiThieuAnhTong)} / ${so(w.spMoiTong)} (${esc(String(w.tu).slice(8) + '/' + String(w.tu).slice(5, 7))} đến nay)</h3><div class="mk-wrap"><table><tr><th>Sản phẩm</th><th>Ngày tạo</th></tr>${w.spMoiThieuAnh.map(x => `<tr><td>${esc(x.ten)}</td><td>${dm(x.ngay)}</td></tr>`).join('')}</table></div>${w.spMoiThieuAnhTong > w.spMoiThieuAnh.length ? '<p class="mk-n">Hiện 30 mã đầu.</p>' : ''}</div>`;
+    $('mk-nd').innerHTML = h;
+  };
+
+  /* ----- 📋 Công việc hằng ngày (08/12/2026) ----- */
+  TAB.ngay = async () => {
+    const n = S.ngaySo || 31, r = await api('tkNgayGet', { soNgay: n });
+    const ND = r.nguoi || {}, users = Object.keys(ND).filter(u => ND[u].vai !== 'admin'), vd = r.videoDen || {};
+    const COT = {
+      lead: [['tonUp', 'Up file tồn'], ['tonXacNhan', 'Xác nhận mã tồn'], ['viecThem', 'Việc sàn/web thêm'], ['viecXong', 'Việc sàn/web xong'], ['aiHoi', 'Giao AI'], ['phieu', 'Phiếu']],
+      content: [['lichGui', 'Gửi lịch quay'], ['tienDo', 'Cập nhật tiến độ'], ['daQuay', 'SP đã quay/dựng'], ['daDang', 'SP đã đăng'], ['video', 'Số video ghi'], ['phieu', 'Phiếu']],
+      crew: [['tienDo', 'Cập nhật tiến độ'], ['daQuay', 'SP đã quay/dựng'], ['daDang', 'SP đã đăng'], ['video', 'Số video ghi'], ['phieu', 'Phiếu']]
+    };
+    const MAY = { lead: [['don', 'Đơn web', x => x.don], ['spMoiWeb', 'SP mới lên web', x => x.spMoiWeb]], content: [['videoDA', 'Video đăng kênh Đông Anh', x => x.videoDA]], crew: [['videoStudio', 'Video đăng kênh Studio', x => x.videoStudio]] };
+    let h = `<div class="mk-chips">${[7, 14, 31, 62].map(k => `<button data-a="ngayChon" data-n="${k}"${k === n ? ' class="on"' : ''}>${k} ngày</button>`).join('')}</div>
+      <p class="mk-n" style="margin:0 0 8px">Tự gom từ thao tác trên app (lịch quay, tồn, việc sàn/web, trợ lý AI, phiếu, trao đổi) + số máy đọc mỗi sáng (đơn web, SP mới lên web, video đã đăng trên TikTok${vd.liningdonganh ? ', video có số đến ' + dm(vd.liningdonganh) : ''}). "Hoạt động" = giờ thao tác đầu–cuối trên app, KHÔNG phải chấm công. Số máy cập nhật ${esc(r.webLuc || '')}. Việc làm ngoài app (sửa listing trên sàn, đăng SP trên TikTok/Shopee) chưa tự đếm được – Hòa ghi vào "Việc tồn đọng sàn / web" ở mục Web & Sàn để được tính.</p>`;
+    for (const u of users) {
+      const v = ND[u].vai, cot = COT[v] || [], may = MAY[v] || [];
+      const tong = {}; r.ngay.forEach(x => { const p = x.p[u] || {}; cot.forEach(([k]) => { tong[k] = (tong[k] || 0) + (p[k] || 0); }); may.forEach(([k, , f]) => { tong[k] = (tong[k] || 0) + ((x.may && f(x.may)) || 0); }); });
+      const coNgay = r.ngay.filter(x => x.p[u]).length;
+      h += `<div class="mk-card"><h3>${avHtml(u, 26)} ${esc(ND[u].ten)} <span class="r mk-n" style="font-weight:400">có thao tác trên app ${coNgay}/${r.ngay.length} ngày</span></h3>
+        <div class="mk-wrap"><table><tr><th>Ngày</th><th>Hoạt động trên app</th>${may.map(([, t]) => `<th>${esc(t)}</th>`).join('')}${cot.map(([, t]) => `<th>${esc(t)}</th>`).join('')}<th>Tổng thao tác</th></tr>
+        <tr style="font-weight:700;background:var(--soft,#F1F5F9)"><td>Cộng ${r.ngay.length} ngày</td><td></td>${may.map(([k]) => `<td>${so(tong[k])}</td>`).join('')}${cot.map(([k]) => `<td>${so(tong[k])}</td>`).join('')}<td></td></tr>
+        ${r.ngay.map(x => { const p = x.p[u], wd = new Date(x.d + 'T00:00:00Z').getUTCDay(), cn = wd === 0; return `<tr${cn ? ' style="color:#94A3B8"' : ''}><td>${['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][wd]} ${dm(x.d)}</td><td>${p ? p.dau + '–' + p.cuoi : (cn ? '' : '<span style="color:#DC2626">không có</span>')}</td>${may.map(([, , f]) => `<td>${x.may ? (f(x.may) || '') : ''}</td>`).join('')}${cot.map(([k]) => `<td>${p && p[k] ? p[k] : ''}</td>`).join('')}<td>${p ? p.thaoTac : ''}</td></tr>`; }).join('')}</table></div></div>`;
     }
     $('mk-nd').innerHTML = h;
   };
