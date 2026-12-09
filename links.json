@@ -1,5 +1,5 @@
 {
-    "capNhat":  "2026-12-09T08:30:52",
+    "capNhat":  "2026-12-09T08:32:54",
     "apps":  [
                  {
                      "id":  "ccut",
@@ -9,7 +9,7 @@
                  {
                      "id":  "live",
                      "ten":  "App LIVE",
-                     "url":  null
+                     "url":  "https://bingo-smoke-diesel-rack.trycloudflare.com"
                  },
                  {
                      "id":  "video",
