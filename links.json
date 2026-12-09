@@ -1,10 +1,10 @@
 {
-    "capNhat":  "2026-12-09T08:30:24",
+    "capNhat":  "2026-12-09T08:30:52",
     "apps":  [
                  {
                      "id":  "ccut",
                      "ten":  "C-Cut",
-                     "url":  null
+                     "url":  "https://articles-corrected-families-floyd.trycloudflare.com"
                  },
                  {
                      "id":  "live",
