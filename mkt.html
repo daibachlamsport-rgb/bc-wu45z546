@@ -44,7 +44,7 @@ a{color:#2563EB}
     <p class="mk-n">Chỉ hiện 1 lần – anh đưa riêng cho người đó (không gửi vào nhóm chung). Họ phải đặt mật khẩu mới ở lần đăng nhập đầu.</p></div>`;
   /* ---- ẢNH ĐẠI DIỆN: lưu trong Sheet dạng JPEG nhỏ (≤100KB), chỉ người đã đăng nhập mới tải được (không để link công khai) ---- */
   const AV_MAU = ['#DC2626', '#2563EB', '#16A34A', '#D97706', '#7C3AED', '#0891B2', '#DB2777', '#475569'];
-  const tenCua = u => (S.nguoi.find(n => n.user === u) || (S.me && S.me.user === u ? S.me : null) || {}).ten || u;
+  const tenCua = u => u === 'ai' ? 'Trợ lý AI' : (S.nguoi.find(n => n.user === u) || (S.me && S.me.user === u ? S.me : null) || {}).ten || u;
   const avSt = u => { const n = S.nguoi.find(x => x.user === u) || (S.me && S.me.user === u ? S.me : null); return n ? (n.av || 0) : 0; };
   const avHtml = (u, size) => {
     size = size || 28; const t = tenCua(u), st = avSt(u), c = S.av[u], ch = (String(t).trim().split(/\s+/).pop() || '?').charAt(0).toUpperCase(), mau = AV_MAU[[...u].reduce((a, x) => a + x.charCodeAt(0), 0) % AV_MAU.length];
@@ -413,7 +413,7 @@ a{color:#2563EB}
   }
   function chatVe(cuoi) {
     const ds = $('mk-ds'); if (!ds) return; const gan = ds.scrollHeight - ds.scrollTop - ds.clientHeight < 80;
-    const ten = u => (S.nguoi.find(n => n.user === u) || {}).ten || u;
+    const ten = u => u === 'ai' ? 'Trợ lý AI' : (S.nguoi.find(n => n.user === u) || {}).ten || u;
     ds.innerHTML = S.chatTin.length ? S.chatTin.map(x => `<div class="mk-mr ${x.user === S.me.user ? 'me' : ''}">${avHtml(x.user, 30)}<div class="mk-tn ${x.user === S.me.user ? 'me' : ''}">${linkify(x.text)}${x.flink ? `${x.text ? '<br>' : ''}📎 <a href="${esc(x.flink)}" target="_blank" rel="noopener">${esc(x.fname || 'file')}</a>` : ''}<div class="t">${esc(x.user === S.me.user ? 'Tôi' : ten(x.user))} · ${gio(x.time)}</div></div></div>`).join('') : '<p class="mk-n">Chưa có tin nào. Nhắn câu đầu tiên ở ô bên dưới.</p>';
     if (cuoi || gan) ds.scrollTop = ds.scrollHeight;
   }
@@ -580,8 +580,20 @@ a{color:#2563EB}
       <p class="mk-n">${esc(g.ghiChu || '')} Chỉ SP còn hàng (tồn cả 2 kho). Cột “video đã có” chưa có nguồn dữ liệu nên chưa hiện.</p>
       <div class="mk-chips">${[['all', 'Tất cả'], ...NH.map(n => [n[0], n[1]])].map(([k, l]) => `<button data-a="locGY" data-k="${k}"${S.loc === k ? ' class="on"' : ''}>${l}${k !== 'all' ? ' (' + (nh[k] || []).length + ')' : ''}</button>`).join('')}</div>
       <div class="mk-wrap"><table><tr><th>Nhóm</th><th>Sản phẩm</th><th>Tồn</th><th>Bán 30 ngày</th><th>Vì sao</th><th></th></tr>${rows.slice(0, S.gyHet ? 500 : 15).map(([l, c, x]) => `<tr><td>${chip(l, c)}</td><td>${esc(x.ten)}<div class="mk-n" style="margin:0">${esc(x.ma)}</div></td><td>${so(x.ton[0] + x.ton[1])}<div class="mk-n" style="margin:0">AK ${so(x.ton[0])} · ĐA ${so(x.ton[1])}</div></td><td>${so(x.b30)}</td><td>${esc(x.ly || '')}</td><td>${can ? `<button class="mk-btn s" data-a="themLich" data-ma="${esc(x.ma)}" data-ten="${esc(x.ten)}">+ Lịch</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="mk-n">Không có sản phẩm trong nhóm này.</td></tr>'}</table></div>
-      ${uuHtml(g)}${rows.length > 15 ? `<p><button class="mk-btn s" onclick="window.__mktGy()">${S.gyHet ? 'Thu gọn' : 'Xem tất cả ' + rows.length}</button></p>` : ''}</div>`;
+      ${uuHtml(g)}${xaHtml(g)}${rows.length > 15 ? `<p><button class="mk-btn s" onclick="window.__mktGy()">${S.gyHet ? 'Thu gọn' : 'Xem tất cả ' + rows.length}</button></p>` : ''}</div>`;
   }
+  // 10/12/2026: hàng bán chậm / không bán kho An Khánh – anh giao Phòng MKT xử lý
+  function xaHtml(g) {
+    const x = g.xa; if (!x || !x.ds || !x.ds.length) return '';
+    const can = S.tuan && (S.me.vai === 'content' || S.me.vai === 'admin');
+    const viec = (x.viec || []).map(v => '<li><b>' + esc(v.ai) + '</b>: ' + esc(v.viec) + (v.han ? ' <span class="mk-n">(hạn ' + esc(v.han) + ')</span>' : '') + '</li>').join('');
+    const ds = x.ds.slice(0, S.xaHet ? 500 : 20);
+    return `<h3 style="margin-top:14px">🐢 Hàng bán chậm & không bán – kho An Khánh (anh giao ${esc(x.lap || '')})</h3>
+      <p class="mk-n">${esc(x.ghiChu || '')}</p>${viec ? '<ul style="margin:6px 0 10px 18px">' + viec + '</ul>' : ''}
+      <div class="mk-wrap"><table><tr><th>Nhóm</th><th>Sản phẩm</th><th>Tồn AK lúc lập</th><th>Size còn</th><th>Bán 70 ngày</th><th>Cần làm</th><th></th></tr>${ds.map(d => `<tr><td>${chip(d.nhom, d.nhom === 'Không bán' ? 'r' : 'w')}</td><td>${esc(d.ten)}<div class="mk-n" style="margin:0">${esc(d.ma)} · ${esc(d.hang)}${d.giaLe ? ' · giá lẻ ' + so(d.giaLe) + 'đ' : ''}</div></td><td>${so(d.ton)}${d.tonNay ? '<div class="mk-n" style="margin:0">hiện AK ' + so(d.tonNay[0]) + ' · ĐA ' + so(d.tonNay[1]) + '</div>' : ''}</td><td class="mk-n">${esc(d.size || '')}</td><td>${so(d.ban70)}</td><td>${esc(d.viec || '')}</td><td>${can ? `<button class="mk-btn s" data-a="themLich" data-ma="${esc(d.ma)}" data-ten="${esc(d.ten)}">+ Lịch</button>` : ''}</td></tr>`).join('')}</table></div>
+      ${x.ds.length > 20 ? `<p><button class="mk-btn s" onclick="window.__mktXa()">${S.xaHet ? 'Thu gọn' : 'Xem tất cả ' + x.ds.length + ' mẫu'}</button></p>` : ''}`;
+  }
+  window.__mktXa = () => { S.xaHet = !S.xaHet; veGoiY(); };
   function uuHtml(g) {
     if (!g.uu || !g.uu.length) return '';
     return `<h3 style="margin-top:14px">⭐ Hàng tồn ưu tiên số 1 (anh giao 23/11)</h3><div class="mk-wrap"><table><tr><th>Mã</th><th>Sản phẩm</th><th>Tồn lúc lập</th><th>Tồn hiện tại</th><th>Cách làm</th></tr>${g.uu.map(x => `<tr><td>${esc(x.ma)}</td><td>${esc(x.ten)}${x.mau ? ' – ' + esc(x.mau) : ''}<div class="mk-n" style="margin:0">Size: ${esc(x.size || '—')}</div></td><td>${so(x.tonKe)}</td><td>${x.ton ? so(x.ton[0] + x.ton[1]) + '<div class="mk-n" style="margin:0">AK ' + so(x.ton[0]) + ' · ĐA ' + so(x.ton[1]) + '</div>' : '<span class="mk-n">chưa có trong dữ liệu tồn</span>'}</td><td>${esc(x.cach)}</td></tr>`).join('')}</table></div>`;
