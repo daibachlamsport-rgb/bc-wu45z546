@@ -189,6 +189,14 @@ a{color:#2563EB}
 .mk-item .t{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.mk-item .t b{flex:1;min-width:140px}
 .mk-cm{background:var(--bg,#F8FAFC);border-radius:8px;padding:8px;margin-top:8px}.mk-cm p{margin:4px 0;font-size:13px}
 .mk-chat{display:flex;flex-direction:column;height:min(68vh,620px);border:1px solid var(--line,#E2E8F0);border-radius:12px;background:var(--card,#fff);overflow:hidden}
+.mk-cb{position:fixed;right:20px;bottom:20px;z-index:60;width:56px;height:56px;border-radius:50%;border:0;background:#DC2626;color:#fff;font-size:24px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25)}.mk-cb.on{background:#475569}
+.mk-cb i{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#F59E0B;color:#fff;font:700 12px/20px sans-serif;font-style:normal}
+.mk-ct{position:fixed;right:20px;bottom:86px;z-index:60;max-width:300px;display:flex;gap:8px;align-items:flex-start;background:var(--card,#fff);border:1px solid var(--line,#E2E8F0);border-radius:12px;padding:10px 12px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.18);cursor:pointer}
+.mk-cw{position:fixed;right:20px;bottom:86px;z-index:61;width:380px;max-width:calc(100vw - 24px);height:min(560px,calc(100vh - 110px));display:flex;flex-direction:column;background:var(--card,#fff);border:1px solid var(--line,#E2E8F0);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);overflow:hidden}
+.mk-cw .mk-chat{flex:1;min-height:0;height:auto;max-height:none;border:0;border-radius:0}.mk-cw .mk-chips{padding:4px 8px;margin:0}.mk-cw #mk-ctt{padding:0 10px 6px}
+.mk-cwh{display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line,#E2E8F0)}.mk-cwh .mk-n{flex:1;font-size:11px}
+@media(max-width:760px){.mk-cw{right:0;bottom:0;width:100vw;max-width:100vw;height:100dvh;border-radius:0}.mk-cb{right:14px;bottom:14px}.mk-ct{right:14px;bottom:78px}}
+@media print{.mk-cb,.mk-ct,.mk-cw{display:none!important}}
 .mk-ds{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:12px;display:flex;flex-direction:column;gap:8px}
 .mk-tn{max-width:84%;padding:8px 11px;border-radius:14px;font-size:14px;line-height:1.45;white-space:pre-wrap;word-break:break-word;background:rgba(100,116,139,.15)}
 .mk-tn.me{align-self:flex-end;background:#DC2626;color:#fff;border-bottom-right-radius:4px}.mk-tn.me a{color:#fff}.mk-tn:not(.me){align-self:flex-start;border-bottom-left-radius:4px}.mk-tn .t{font-size:11px;opacity:.75;margin-top:3px}.mk-at{color:#B45309}.mk-tn.me .mk-at{color:#FDE68A}
@@ -248,7 +256,6 @@ a{color:#2563EB}
     const v = S.me.vai, ql = v === 'lead' || v === 'admin';
     return [
       ['tq', '📊 Tổng quan', [['tq', 'Tiến độ']]],
-      ['td', '💬 Trao đổi', [['td', 'Trao đổi']]],
       ['nd', '🎬 Nội dung', [['quay', 'Lịch quay SP'], ['kenh', 'Phát triển kênh TikTok']]],
       ['ws', '🛒 Web & Sàn', ql ? [['san', 'Web & Sàn'], ['ton', 'Tồn & đẩy tồn'], ['web', 'Web & QC Google'], ['ai', '🤖 Trợ lý AI']] : [['san', 'Web & Sàn']]],
       ['dg', '🎯 Đánh giá', [['bc', 'Báo cáo tuần'], ['kpi', 'KPI']].concat(ql ? [['ngay', 'Công việc hằng ngày']] : [])],
@@ -267,10 +274,15 @@ a{color:#2563EB}
     S.root.innerHTML = `<div class="mk-top"><h2>📣 Phòng Marketing</h2><span style="position:relative"><button type="button" class="mk-me" data-a="avMenu" title="Ảnh đại diện"><span id="mk-hdr-av">${avHtml(m.user, 30)}</span><span>${esc(m.ten)}<small style="display:block;font-weight:400;color:var(--muted,#64748B)">${esc(VAI[m.vai])}</small></span></button><div class="mk-pan" id="mk-avm" style="display:none;left:0;right:auto;width:210px"><div data-a="avDoi" data-u="${esc(m.user)}">📷 Đổi ảnh đại diện</div>${m.av ? `<div data-a="avXoa" data-u="${esc(m.user)}">🗑 Xóa ảnh (dùng chữ cái)</div>` : ''}</div></span><input type="file" id="mk-avf" accept="image/jpeg,image/png,image/webp" style="display:none">
       <div class="r"><span class="mk-bell" style="position:relative"><button class="mk-btn mk-bell" data-a="bell">🔔<i id="mk-nb"></i></button><div class="mk-pan" style="display:none" id="mk-pan"></div></span>
       <button class="mk-btn" data-a="veDoiMk">🔑 Đổi mật khẩu</button><button class="mk-btn" data-a="dangXuat">Đăng xuất</button></div></div>
-      <div class="mk-sub" id="mk-sub">${nhom().map(([g, l, sub]) => `<button data-a="tab" data-k="${S.nhomTab && S.nhomTab[g] && sub.some(x => x[0] === S.nhomTab[g]) ? S.nhomTab[g] : sub[0][0]}" data-g="${g}">${l}${sub.length === 1 ? `<span class="mk-bdg" id="mk-b-${sub[0][0]}"></span>` : `<span class="mk-bdg" id="mk-bg-${g}"></span>`}</button>`).join('')}</div><div class="mk-sub2" id="mk-sub2"></div><div id="mk-nd"></div>`;
+      <div class="mk-sub" id="mk-sub">${nhom().map(([g, l, sub]) => `<button data-a="tab" data-k="${S.nhomTab && S.nhomTab[g] && sub.some(x => x[0] === S.nhomTab[g]) ? S.nhomTab[g] : sub[0][0]}" data-g="${g}">${l}${sub.length === 1 ? `<span class="mk-bdg" id="mk-b-${sub[0][0]}"></span>` : `<span class="mk-bdg" id="mk-bg-${g}"></span>`}</button>`).join('')}</div><div class="mk-sub2" id="mk-sub2"></div><div id="mk-nd"></div>
+      <button type="button" class="mk-cb" id="mk-cb" data-a="chatMo" title="Trao đổi phòng MKT">💬<i id="mk-cbn"></i></button>
+      <div class="mk-ct" id="mk-ct" data-a="chatMo" style="display:none"></div>
+      <div class="mk-cw" id="mk-cw" style="display:none"></div>`;
+    S.chatMo = false; setTimeout(chatDem, 0);
   }
   const $ = id => document.getElementById(id);
   function chuyenTab(k) {
+    if (k === 'td') { k = S.tab && S.tab !== 'td' ? S.tab : 'tq'; setTimeout(() => chatMo(true), 0); }
     S.tab = k; if (!$('mk-nd')) veKhung();
     const g = nhomCua(k); (S.nhomTab = S.nhomTab || {})[g[0]] = k; const gb = S.root.querySelector(`#mk-sub [data-g="${g[0]}"]`); if (gb) gb.dataset.k = k;
     veSub2(k);
@@ -281,10 +293,10 @@ a{color:#2563EB}
     if (!S.tok || document.visibilityState !== 'visible' || !S.root.offsetParent) return;
     try {
       const r = await api('ping'); const nb = $('mk-nb'); if (nb) nb.textContent = r.noti || '';
-      const bt = $('mk-b-td'); if (bt) bt.textContent = S.tab !== 'td' && r.chat > S.chatId && S.chatId ? '•' : '';
-      if (r.ver !== S.ver) { const cu = S.ver; S.ver = r.ver; if (cu) { DEM = {}; demLuu(); if (['td'].indexOf(S.tab) < 0 && !S.dangNhap) refreshTab(); } }
+      S.chatMoi = r.chat; chatDem();
+      if (S.chatMo && r.chat > S.chatId) chatTai(false); else if (!S.chatMo && r.chat > chatDaXem() && r.chat > (S.chatBao || 0)) chatBaoTin(r.chat);
+      if (r.ver !== S.ver) { const cu = S.ver; S.ver = r.ver; if (cu) { DEM = {}; demLuu(); if (!S.dangNhap) refreshTab(); } }
       if (S.tab === 'ton' && S.tonDang) refreshTab();
-      if (S.tab === 'td' && r.chat > S.chatId) chatTai(false);
     } catch (e) {}
   }
   function refreshTab() { if (S.tab === 'ai') { aiTai(false).catch(() => {}); return; } if (['tq', 'lich', 'phieu', 'quay', 'tk', 'ton', 'san', 'kenh', 'kpi', 'web', 'ngay'].indexOf(S.tab) >= 0 && !document.activeElement.closest('form, #mk-nd input, #mk-nd textarea, #mk-nd select')) { (TAB[S.tab])().catch(() => {}); } }
@@ -327,6 +339,7 @@ a{color:#2563EB}
     luuCamp: async b => { const list = $('mk-camp').value.split('\n').map(l => l.split('|')).map(a => ({ ma: (a[0] || '').trim(), cd: (a[1] || '').trim() })).filter(x => x.ma); await lam(b, () => api('campSet', { list }), 'Đã lưu SP chiến dịch (có hiệu lực từ lần cập nhật gợi ý sau)'); },
     // trao đổi
     chatGui: () => chatGui(), chatKem: () => $('mk-file').click(),
+    chatMo: () => chatMo(!S.chatMo),
     nhac: b => { const t = $('mk-nhap'); t.value += (t.value && !/\s$/.test(t.value) ? ' ' : '') + '@' + b.dataset.u + ' '; t.focus(); },
     // tài khoản
     ngayChon: b => { S.ngayThang = b.dataset.n; chuyenTab('ngay'); },
@@ -452,20 +465,38 @@ a{color:#2563EB}
   }
 
   /* ----- trao đổi ----- */
-  TAB.td = async () => {
-    $('mk-nd').innerHTML = `<div class="mk-card"><h3>💬 Trao đổi phòng MKT <span class="r mk-n" style="font-weight:400">Thay nhóm Zalo · gõ @tên đăng nhập để gọi người</span></h3>
+  // 11/12/2026 anh: Trao đổi thu gọn thành nút góc dưới phải, có tin mới thì hiện thông báo
+  const chatDaXem = () => Number(nho('dbl-mkt-chat-' + (S.me ? S.me.user : '')) || 0);
+  function chatXem(id) { if (id > chatDaXem()) nho('dbl-mkt-chat-' + S.me.user, String(id)); chatDem(); }
+  function chatDem() {
+    const n = $('mk-cbn'); if (!n) return; const da = chatDaXem(), moi = S.chatMoi || 0;
+    const c = !S.chatMo && da && moi > da ? moi - da : 0; n.textContent = c ? (c > 99 ? '99+' : c) : ''; n.style.display = c ? '' : 'none';
+    if (!da && moi) nho('dbl-mkt-chat-' + S.me.user, String(moi)); // lần đầu dùng: coi như đã đọc hết tin cũ
+  }
+  async function chatBaoTin(id) {
+    S.chatBao = id;
+    try {
+      const r = await api('chatList', { sau: chatDaXem() }), x = (r.tin || []).filter(t => t.user !== S.me.user).pop(), ct = $('mk-ct'); if (!x || !ct || S.chatMo) return;
+      const ten = x.user === 'ai' ? 'Trợ lý AI' : (S.nguoi.find(n => n.user === x.user) || {}).ten || x.user;
+      ct.innerHTML = `${avHtml(x.user, 28)}<div><b>${esc(ten)}</b><br>${esc((x.text || ('📎 ' + (x.fname || 'file'))).slice(0, 90))}</div>`; ct.style.display = '';
+      clearTimeout(S.ctHen); S.ctHen = setTimeout(() => { if ($('mk-ct')) $('mk-ct').style.display = 'none'; }, 8000);
+    } catch (e) {}
+  }
+  async function chatMo(mo) {
+    const w = $('mk-cw'); if (!w) return; S.chatMo = mo; w.style.display = mo ? '' : 'none'; $('mk-ct').style.display = 'none'; $('mk-cb').classList.toggle('on', mo); chatDem();
+    if (!mo) { w.innerHTML = ''; return; }
+    w.innerHTML = `<div class="mk-cwh"><b>💬 Trao đổi phòng MKT</b><span class="mk-n">gõ @tên để gọi người</span><button type="button" class="mk-btn" data-a="chatMo" title="Thu gọn">–</button></div>
     <div class="mk-chat"><div class="mk-ds" id="mk-ds"><div class="mk-load">Đang tải tin…</div></div>
     <div class="mk-go"><button class="mk-btn" data-a="chatKem" title="Gửi file">📎</button><input type="file" id="mk-file" style="display:none"><textarea id="mk-nhap" rows="1" placeholder="Nhắn cả phòng…"></textarea><button class="mk-btn p" data-a="chatGui">Gửi</button></div></div>
-    <div class="mk-chips">${S.nguoi.filter(n => n.user !== S.me.user).map(n => `<button data-a="nhac" data-u="${esc(n.user)}">@${esc(n.user)}</button>`).join('')}</div><div class="mk-n" id="mk-ctt"></div></div>`;
+    <div class="mk-chips">${S.nguoi.filter(n => n.user !== S.me.user).map(n => `<button data-a="nhac" data-u="${esc(n.user)}">@${esc(n.user)}</button>`).join('')}</div><div class="mk-n" id="mk-ctt"></div>`;
     const ta = $('mk-nhap'); ta.oninput = () => { ta.style.height = 'auto'; ta.style.height = Math.min(130, ta.scrollHeight) + 'px'; };
     ta.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !/Mobi|Android|iPhone/i.test(navigator.userAgent)) { e.preventDefault(); chatGui(); } };
-    S.chatTin = []; S.chatId = 0; await chatTai(true);
-    if (innerWidth <= 760) setTimeout(() => { const c = document.querySelector('.mk-chat'); if (c) c.scrollIntoView({ block: 'start' }); }, 80);
-  };
+    S.chatTin = []; S.chatId = 0; try { await chatTai(true); } catch (e) { const d = $('mk-ds'); if (d) d.innerHTML = `<div class="mk-err">${esc(e.message)}</div>`; }
+  }
   async function chatTai(dau) {
     const r = await api('chatList', { sau: dau ? 0 : S.chatId }); if (!$('mk-ds')) return;
     if (dau) S.chatTin = r.tin; else S.chatTin = S.chatTin.concat(r.tin.filter(x => !S.chatTin.some(y => y.id === x.id)));
-    S.chatId = S.chatTin.length ? S.chatTin[S.chatTin.length - 1].id : 0; chatVe(dau); const bt = $('mk-b-td'); if (bt) bt.textContent = '';
+    S.chatId = S.chatTin.length ? S.chatTin[S.chatTin.length - 1].id : 0; chatVe(dau); if (S.chatMo) chatXem(S.chatId);
   }
   function chatVe(cuoi) {
     const ds = $('mk-ds'); if (!ds) return; const gan = ds.scrollHeight - ds.scrollTop - ds.clientHeight < 80;
