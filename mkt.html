@@ -129,7 +129,10 @@ a{color:#2563EB}
       if (Date.now() - c.t > MOI_MS) { const cu = c.j, tab = S.tab; hoiMoi(a, o, k).then(j => { if (JSON.stringify(j) !== cu && S.tab === tab) veLaiSau(a, j); }).catch(() => {}); }
       return JSON.parse(c.j);
     }
-    return hoiMoi(a, o, k);
+    // 11/12/2026: số về sau khi đã chuyển sang tab khác thì bỏ (không cho tab cũ tải chậm vẽ đè lên tab mới)
+    const tab = S.tab, j = await hoiMoi(a, o, k);
+    if (S.tab !== tab) return new Promise(() => {});
+    return j;
   }
   // số mới khác số đang hiện -> vẽ lại tab (gom 1 lần)
   function veLaiSau(a, j) {
@@ -326,7 +329,7 @@ a{color:#2563EB}
     chatGui: () => chatGui(), chatKem: () => $('mk-file').click(),
     nhac: b => { const t = $('mk-nhap'); t.value += (t.value && !/\s$/.test(t.value) ? ' ' : '') + '@' + b.dataset.u + ' '; t.focus(); },
     // tài khoản
-    ngayChon: b => { S.ngaySo = Number(b.dataset.n) || 31; chuyenTab('ngay'); },
+    ngayChon: b => { S.ngayThang = b.dataset.n; chuyenTab('ngay'); },
     kenhChon: b => { S.kenhSel = b.dataset.k; chuyenTab('kenh'); },
     tonChon: () => $('mk-tonf').click(),
     tonHuy: async b => { if (!confirm('Hủy lần đẩy này?')) return; await lam(b, () => api('tonHuy', { id: Number(b.dataset.id) }), 'Đã hủy'); chuyenTab('ton'); },
@@ -799,7 +802,9 @@ a{color:#2563EB}
 
   /* ----- 📋 Công việc hằng ngày (08/12/2026) ----- */
   TAB.ngay = async () => {
-    const n = S.ngaySo || 31, r = await api('tkNgayGet', { soNgay: n });
+    const hnT = new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 7), cacT = [0, 1, 2].map(i => { const [y, m] = hnT.split('-').map(Number), t = new Date(Date.UTC(y, m - 1 - i, 1)); return t.toISOString().slice(0, 7); });
+    const n = cacT.indexOf(S.ngayThang) >= 0 ? S.ngayThang : hnT, r = await api('tkNgayGet', { thang: n, soNgay: 62 });
+    if (!r.thang) r.ngay = r.ngay.filter(x => x.d.slice(0, 7) === n); // máy chủ bản cũ chưa có lọc tháng: tự lọc trong 62 ngày
     const ND = r.nguoi || {}, users = Object.keys(ND).filter(u => ND[u].vai !== 'admin'), vd = r.videoDen || {};
     const COT = {
       lead: [['tonUp', 'Up file tồn'], ['tonXacNhan', 'Xác nhận mã tồn'], ['viecThem', 'Việc sàn/web thêm'], ['viecXong', 'Việc sàn/web xong'], ['aiHoi', 'Giao AI'], ['phieu', 'Phiếu']],
@@ -807,7 +812,7 @@ a{color:#2563EB}
       crew: [['tienDo', 'Cập nhật tiến độ'], ['daQuay', 'SP đã quay/dựng'], ['daDang', 'SP đã đăng'], ['video', 'Số video ghi'], ['phieu', 'Phiếu']]
     };
     const MAY = { lead: [['don', 'Đơn web', x => x.don], ['spMoiWeb', 'SP mới lên web', x => x.spMoiWeb]], content: [['videoDA', 'Video đăng kênh Đông Anh', x => x.videoDA]], crew: [['videoStudio', 'Video đăng kênh Studio', x => x.videoStudio]] };
-    let h = `<div class="mk-chips">${[7, 14, 31, 62].map(k => `<button data-a="ngayChon" data-n="${k}"${k === n ? ' class="on"' : ''}>${k} ngày</button>`).join('')}</div>
+    let h = `<div class="mk-chips">${cacT.map(k => `<button data-a="ngayChon" data-n="${k}"${k === n ? ' class="on"' : ''}>Tháng ${Number(k.slice(5))}/${k.slice(0, 4)}${k === hnT ? ' (đến hôm nay)' : ''}</button>`).join('')}</div>
       <p class="mk-n" style="margin:0 0 8px">Tự gom từ thao tác trên app (lịch quay, tồn, việc sàn/web, trợ lý AI, phiếu, trao đổi) + số máy đọc mỗi sáng (đơn web, SP mới lên web, video đã đăng trên TikTok${vd.liningdonganh ? ', video có số đến ' + dm(vd.liningdonganh) : ''}). "Hoạt động" = giờ thao tác đầu–cuối trên app, KHÔNG phải chấm công. Số máy cập nhật ${esc(r.webLuc || '')}. Việc làm ngoài app (sửa listing trên sàn, đăng SP trên TikTok/Shopee) chưa tự đếm được – Hòa ghi vào "Việc tồn đọng sàn / web" ở mục Web & Sàn để được tính.</p>`;
     for (const u of users) {
       const v = ND[u].vai, cot = COT[v] || [], may = MAY[v] || [];
@@ -815,7 +820,7 @@ a{color:#2563EB}
       const coNgay = r.ngay.filter(x => x.p[u]).length;
       h += `<div class="mk-card"><h3>${avHtml(u, 26)} ${esc(ND[u].ten)} <span class="r mk-n" style="font-weight:400">có thao tác trên app ${coNgay}/${r.ngay.length} ngày</span></h3>
         <div class="mk-wrap"><table><tr><th>Ngày</th><th>Hoạt động trên app</th>${may.map(([, t]) => `<th>${esc(t)}</th>`).join('')}${cot.map(([, t]) => `<th>${esc(t)}</th>`).join('')}<th>Tổng thao tác</th></tr>
-        <tr style="font-weight:700;background:var(--soft,#F1F5F9)"><td>Cộng ${r.ngay.length} ngày</td><td></td>${may.map(([k]) => `<td>${so(tong[k])}</td>`).join('')}${cot.map(([k]) => `<td>${so(tong[k])}</td>`).join('')}<td></td></tr>
+        <tr style="font-weight:700;background:var(--soft,#F1F5F9)"><td>Cộng tháng ${Number(n.slice(5))} (${r.ngay.length} ngày)</td><td></td>${may.map(([k]) => `<td>${so(tong[k])}</td>`).join('')}${cot.map(([k]) => `<td>${so(tong[k])}</td>`).join('')}<td></td></tr>
         ${r.ngay.map(x => { const p = x.p[u], wd = new Date(x.d + 'T00:00:00Z').getUTCDay(), cn = wd === 0; return `<tr${cn ? ' style="color:#94A3B8"' : ''}><td>${['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][wd]} ${dm(x.d)}</td><td>${p ? p.dau + '–' + p.cuoi : (cn ? '' : '<span style="color:#DC2626">không có</span>')}</td>${may.map(([, , f]) => `<td>${x.may ? (f(x.may) || '') : ''}</td>`).join('')}${cot.map(([k]) => `<td>${p && p[k] ? p[k] : ''}</td>`).join('')}<td>${p ? p.thaoTac : ''}</td></tr>`; }).join('')}</table></div></div>`;
     }
     $('mk-nd').innerHTML = h;
