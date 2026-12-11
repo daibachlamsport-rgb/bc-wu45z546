@@ -946,7 +946,7 @@ a{color:#2563EB}
       const xl = ['A', 'B', 'C', 'D'].map(x => `${p.xepLoai === x ? '☒' : '☐'} ${x}`).join('&nbsp;&nbsp;&nbsp;');
       const dong = n => Array.from({ length: n }, () => '<div class="ln"></div>').join('');
       return `<section class="pg">
-      <div class="hd"><div><b>HERO SPORT · LI-NING ĐÔNG ANH</b><br>Phòng Marketing</div><div class="r">${k.daChot ? 'Số liệu cả tháng' : 'Số liệu đến: ' + ddmm(k.asOf) + '/' + y}<br>${k.chayThu ? 'Bản chạy thử – chưa gắn thưởng' : ''}</div></div>
+      <div class="hd"><div><b>CÔNG TY TNHH ĐẦU TƯ THƯƠNG MẠI ĐẠI BÁCH LÂM</b><br>Phòng Marketing</div><div class="r">${k.daChot ? 'Số liệu cả tháng' : 'Số liệu đến: ' + ddmm(k.asOf) + '/' + y}<br>${k.chayThu ? 'Bản chạy thử – chưa gắn thưởng' : ''}</div></div>
       <h1>PHIẾU ĐÁNH GIÁ KẾT QUẢ CÔNG VIỆC</h1><div class="sub">Tháng ${th} (từ 01/${th} đến ${cuoi}/${th})</div>
       <table class="tt"><tr><td>Họ và tên: <b>${esc(p.ten)}</b></td><td>Vị trí: <b>${esc(p.viTri || '')}</b></td></tr></table>
       <h2>I. KẾT QUẢ THEO CHỈ SỐ KPI</h2>
@@ -958,7 +958,7 @@ a{color:#2563EB}
       <h2>III. NHẬN XÉT CỦA QUẢN LÝ</h2><div class="lb">Ưu điểm:</div>${dong(2)}<div class="lb">Cần cải thiện:</div>${dong(2)}<div class="lb">Mục tiêu tháng sau:</div>${dong(1)}
       <h2>IV. Ý KIẾN CỦA GIÁM ĐỐC</h2>${dong(2)}
       <div class="ngay">Ngày ...... tháng ...... năm ${m === 12 ? y + 1 : y}</div>
-      <div class="ky"><div>NGƯỜI ĐƯỢC ĐÁNH GIÁ<br><i>(ký, ghi rõ họ tên)</i><br><br><br><br>${esc(p.ten)}</div><div>QUẢN LÝ TRỰC TIẾP<br><i>(ký, ghi rõ họ tên)</i></div><div>GIÁM ĐỐC<br><i>(ký, ghi rõ họ tên)</i></div></div>
+      <div class="ky"><div>NGƯỜI ĐƯỢC ĐÁNH GIÁ<br><i>(ký, ghi rõ họ tên)</i><br><br><br><br>${esc(p.ten)}</div><div>GIÁM ĐỐC<br>(kiêm quản lý trực tiếp)<br><i>(ký, ghi rõ họ tên)</i></div></div>
 </section>`;
     };
     const css = `@page{size:A4;margin:12mm 12mm 12mm 14mm}*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;font-size:11.5px;color:#111;margin:0}
@@ -967,7 +967,7 @@ a{color:#2563EB}
       table{width:100%;border-collapse:collapse}.tt td{padding:3px 0;font-size:12px}.kp th,.kp td{border:1px solid #444;padding:3px 4px;vertical-align:top}.kp th{background:#eee;font-size:10.5px}
       .kp th:nth-child(1){width:4%}.kp th:nth-child(2){width:22%}.kp th:nth-child(3){width:7%}.kp th:nth-child(4){width:14%}.kp th:nth-child(5){width:11%}.kp th:nth-child(6){width:28%}.kp th:nth-child(7){width:6%}.kp th:nth-child(8){width:8%}.kc{font-size:9.5px;color:#555;font-style:italic}.c{text-align:center}.b{font-weight:700}.sum td{font-weight:700;background:#f5f5f5}.nh{font-size:10px;color:#333;margin:3px 0 6px}
       .o{display:inline-block;min-width:60px;border-bottom:1px dotted #111}.lb{margin-top:4px}.ln{border-bottom:1px dotted #777;height:17px}
-      .ky{display:flex;justify-content:space-between;text-align:center;margin-top:4px;font-weight:700}.ky div{width:32%}.ky i{font-weight:400;font-size:10px}.ngay{text-align:right;margin-top:12px;font-style:italic;font-size:11px}`;
+      .ky{display:flex;justify-content:space-around;text-align:center;margin-top:4px;font-weight:700}.ky div{width:40%}.ky i{font-weight:400;font-size:10px}.ngay{text-align:right;margin-top:12px;font-style:italic;font-size:11px}`;
     const html = `<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>Phieu danh gia KPI ${th}</title><style>${css}</style></head><body>${ids.map(trang).join('')}<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>`;
     const w = window.open('', '_blank');
     if (w) { w.document.open(); w.document.write(html); w.document.close(); return; }
