@@ -3225,7 +3225,7 @@ window.MKT_URL = "https://script.google.com/macros/s/AKfycbz3nygb0xU0mrrmRsp57zP
    Dùng chung cho tab "📣 Phòng MKT" trong app báo cáo (anh) và trang riêng mkt.html (nhân viên – KHÔNG chứa số liệu kinh doanh).
    Mọi dữ liệu lấy từ máy chủ Apps Script (window.MKT_URL); quyền kiểm tra ở máy chủ, giao diện chỉ ẩn/hiện cho gọn. */
 (function () {
-  const VAI = { admin: 'Quản lý', lead: 'Trưởng nhóm – Web & sàn', content: 'Nội dung – TikTok Đông Anh', crew: 'Quay dựng – TikTok Studio' };
+  const VAI = { admin: 'Quản lý', lead: 'Trưởng nhóm – Web & sàn', content: 'Nội dung – TikTok Đông Anh', crew: 'Quay dựng – TikTok Studio', kd: 'Trưởng phòng Kinh doanh' };
   const TIEN_DO = ['Chưa quay', 'Đã quay', 'Đang dựng', 'Chờ duyệt', 'Đã đăng'];
   const LOAI_PHIEU = ['Đổi ca', 'Nghỉ phép', 'Dời lịch quay', 'Đề xuất ngân sách/đạo cụ', 'Khác'];
   const THU = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
@@ -3294,7 +3294,7 @@ window.MKT_URL = "https://script.google.com/macros/s/AKfycbz3nygb0xU0mrrmRsp57zP
 
   /* 30/11/2026 TỐI ƯU TỐC ĐỘ: (1) dữ liệu đọc được nhớ trên máy -> mở tab hiện ngay, cập nhật ngầm, chỉ vẽ lại khi số thay đổi;
      (2) các lệnh đọc gọi cùng lúc được gộp thành 1 lần gọi máy chủ ("nhieu"); (3) ghi xong thì xóa bộ nhớ. */
-  const DOC = { me: 1, reqList: 1, schedGet: 1, shootGet: 1, notiList: 1, goiYGet: 1, sanGet: 1, kenhGet: 1, kpiGet: 1, webGet: 1, tkNgayGet: 1, tonDs: 1, userList: 1, logList: 1 };
+  const DOC = { me: 1, reqList: 1, schedGet: 1, shootGet: 1, notiList: 1, goiYGet: 1, sanGet: 1, kenhGet: 1, kpiGet: 1, webGet: 1, tkNgayGet: 1, tonDs: 1, userList: 1, logList: 1, kdDs: 1 };
   const MOI_MS = 15000;            // dữ liệu nhớ trẻ hơn 15 giây thì không hỏi lại máy chủ
   let DEM = {}, demLuuT = null, hang = null, coNhieu = true;
   const demKhoa = (a, o) => a + JSON.stringify(o || {});
@@ -3433,7 +3433,7 @@ window.MKT_URL = "https://script.google.com/macros/s/AKfycbz3nygb0xU0mrrmRsp57zP
   };
   function veDangNhap(loi) {
     clearInterval(S.hen);
-    S.root.innerHTML = `<div class="mk-card mk-login"><h3>📣 Phòng Marketing – đăng nhập</h3>
+    S.root.innerHTML = `<div class="mk-card mk-login"><h3>🔐 Đăng nhập – Phòng Marketing · Phòng Kinh doanh</h3>
     <p class="mk-n" style="margin-top:0">Nhập tài khoản do anh Công cấp. Quên mật khẩu thì báo anh cấp lại mật khẩu tạm.</p>
     <form data-f="login" autocomplete="on"><p><input class="mk-w100" name="u" placeholder="Tên đăng nhập (vd: hoaluong)" autocomplete="username" autocapitalize="none" required></p>
     <p>${pwIn('p', 'Mật khẩu', 'cur')}</p>
@@ -3445,7 +3445,7 @@ window.MKT_URL = "https://script.google.com/macros/s/AKfycbz3nygb0xU0mrrmRsp57zP
     S.root.innerHTML = '<div class="mk-load">Đang tải…</div>'; demNap();
     try { const r = await api('me'); S.me = r.me; S.nguoi = r.nguoi; S.homNay = r.homNay; } catch (e) { return; }
     if (S.me.must) return veDoiMk(true);
-    S.tab = (location.hash.match(/#mkt\/(\w+)/) || [])[1] || 'tq'; veKhung(); chuyenTab(S.tab);
+    S.tab = (location.hash.match(/#mkt\/(\w+)/) || [])[1] || (S.me.vai === 'kd' ? 'kd' : 'tq'); if (S.me.vai === 'kd' && ['kd', 'kdso'].indexOf(S.tab) < 0) S.tab = 'kd'; veKhung(); chuyenTab(S.tab);
     clearInterval(S.hen); S.hen = setInterval(ping, 20000); ping();
   }
   function veDoiMk(batBuoc) {
@@ -3461,13 +3461,15 @@ window.MKT_URL = "https://script.google.com/macros/s/AKfycbz3nygb0xU0mrrmRsp57zP
   // 11/12/2026 anh: gọn tab – 6 nhóm, mỗi nhóm có tab con
   function nhom() {
     const v = S.me.vai, ql = v === 'lead' || v === 'admin';
+    const KDG = ['kdg', '💼 Kinh doanh', [['kd', 'Đề xuất CTKM'], ['kdso', 'Số liệu kênh']]];   // 12/12/2026 Phòng Kinh doanh (QT-16)
+    if (v === 'kd') return [KDG];
     return [
       ['tq', '📊 Tổng quan', [['tq', 'Tiến độ']]],
       ['nd', '🎬 Nội dung', [['quay', 'Lịch quay SP'], ['kenh', 'Phát triển kênh TikTok']]],
       ['ws', '🛒 Web & Sàn', ql ? [['san', 'Web & Sàn'], ['ton', 'Tồn & đẩy tồn'], ['web', 'Web & QC Google'], ['ai', '🤖 Trợ lý AI']] : [['san', 'Web & Sàn']]],
       ['dg', '🎯 Đánh giá', [['bc', 'Báo cáo tuần'], ['kpi', 'KPI']].concat(ql ? [['ngay', 'Công việc hằng ngày']] : [])],
       ['lp', '📅 Lịch & phiếu', [['lich', 'Lịch làm việc'], ['phieu', 'Phiếu yêu cầu']]]
-    ].concat(v === 'admin' ? [['tkn', '⚙️ Tài khoản', [['tk', 'Tài khoản']]]] : []);
+    ].concat(v === 'admin' ? [KDG] : []).concat(v === 'admin' ? [['tkn', '⚙️ Tài khoản', [['tk', 'Tài khoản']]]] : []);
   }
   const nhomCua = k => nhom().find(g => g[2].some(x => x[0] === k)) || nhom()[0];
   function veSub2(k) {
@@ -3478,14 +3480,14 @@ window.MKT_URL = "https://script.google.com/macros/s/AKfycbz3nygb0xU0mrrmRsp57zP
   }
   function veKhung() {
     const m = S.me;
-    S.root.innerHTML = `<div class="mk-top"><h2>📣 Phòng Marketing</h2><span style="position:relative"><button type="button" class="mk-me" data-a="avMenu" title="Ảnh đại diện"><span id="mk-hdr-av">${avHtml(m.user, 30)}</span><span>${esc(m.ten)}<small style="display:block;font-weight:400;color:var(--muted,#64748B)">${esc(VAI[m.vai])}</small></span></button><div class="mk-pan" id="mk-avm" style="display:none;left:0;right:auto;width:210px"><div data-a="avDoi" data-u="${esc(m.user)}">📷 Đổi ảnh đại diện</div>${m.av ? `<div data-a="avXoa" data-u="${esc(m.user)}">🗑 Xóa ảnh (dùng chữ cái)</div>` : ''}</div></span><input type="file" id="mk-avf" accept="image/jpeg,image/png,image/webp" style="display:none">
+    S.root.innerHTML = `<div class="mk-top"><h2>${m.vai === 'kd' ? '💼 Phòng Kinh doanh' : '📣 Phòng Marketing'}</h2><span style="position:relative"><button type="button" class="mk-me" data-a="avMenu" title="Ảnh đại diện"><span id="mk-hdr-av">${avHtml(m.user, 30)}</span><span>${esc(m.ten)}<small style="display:block;font-weight:400;color:var(--muted,#64748B)">${esc(VAI[m.vai])}</small></span></button><div class="mk-pan" id="mk-avm" style="display:none;left:0;right:auto;width:210px"><div data-a="avDoi" data-u="${esc(m.user)}">📷 Đổi ảnh đại diện</div>${m.av ? `<div data-a="avXoa" data-u="${esc(m.user)}">🗑 Xóa ảnh (dùng chữ cái)</div>` : ''}</div></span><input type="file" id="mk-avf" accept="image/jpeg,image/png,image/webp" style="display:none">
       <div class="r"><span class="mk-bell" style="position:relative"><button class="mk-btn mk-bell" data-a="bell">🔔<i id="mk-nb"></i></button><div class="mk-pan" style="display:none" id="mk-pan"></div></span>
       <button class="mk-btn" data-a="veDoiMk">🔑 Đổi mật khẩu</button><button class="mk-btn" data-a="dangXuat">Đăng xuất</button></div></div>
       <div class="mk-sub" id="mk-sub">${nhom().map(([g, l, sub]) => `<button data-a="tab" data-k="${S.nhomTab && S.nhomTab[g] && sub.some(x => x[0] === S.nhomTab[g]) ? S.nhomTab[g] : sub[0][0]}" data-g="${g}">${l}${sub.length === 1 ? `<span class="mk-bdg" id="mk-b-${sub[0][0]}"></span>` : `<span class="mk-bdg" id="mk-bg-${g}"></span>`}</button>`).join('')}</div><div class="mk-sub2" id="mk-sub2"></div><div id="mk-nd"></div>
-      <button type="button" class="mk-cb" id="mk-cb" data-a="chatMo" title="Trao đổi phòng MKT">💬<i id="mk-cbn"></i></button>
+ ${m.vai === 'kd' ? '' : `<button type="button" class="mk-cb" id="mk-cb" data-a="chatMo" title="Trao đổi phòng MKT">💬<i id="mk-cbn"></i></button>
       <div class="mk-ct" id="mk-ct" data-a="chatMo" style="display:none"></div>
-      <div class="mk-cw" id="mk-cw" style="display:none"></div>`;
-    S.chatMo = false; setTimeout(chatDem, 0);
+      <div class="mk-cw" id="mk-cw" style="display:none"></div>`}`;
+    S.chatMo = false; if (m.vai !== 'kd') setTimeout(chatDem, 0);
   }
   const $ = id => document.getElementById(id);
   function chuyenTab(k) {
@@ -3500,13 +3502,14 @@ window.MKT_URL = "https://script.google.com/macros/s/AKfycbz3nygb0xU0mrrmRsp57zP
     if (!S.tok || document.visibilityState !== 'visible' || !S.root.offsetParent) return;
     try {
       const r = await api('ping'); const nb = $('mk-nb'); if (nb) nb.textContent = r.noti || '';
+      if (S.me && S.me.vai === 'kd') { if (r.ver !== S.ver) { const cu = S.ver; S.ver = r.ver; if (cu) { DEM = {}; demLuu(); refreshTab(); } } return; }   // 12/12/2026 tài khoản KD không có khung Trao đổi MKT
       S.chatMoi = r.chat; chatDem();
       if (S.chatMo && r.chat > S.chatId) chatTai(false); else if (!S.chatMo && r.chat > chatDaXem() && r.chat > (S.chatBao || 0)) chatBaoTin(r.chat);
       if (r.ver !== S.ver) { const cu = S.ver; S.ver = r.ver; if (cu) { DEM = {}; demLuu(); if (!S.dangNhap) refreshTab(); } }
       if (S.tab === 'ton' && S.tonDang) refreshTab();
     } catch (e) {}
   }
-  function refreshTab() { if (S.tab === 'ai') { aiTai(false).catch(() => {}); return; } if (['tq', 'lich', 'phieu', 'quay', 'tk', 'ton', 'san', 'kenh', 'kpi', 'web', 'ngay'].indexOf(S.tab) >= 0 && !document.activeElement.closest('form, #mk-nd input, #mk-nd textarea, #mk-nd select')) { (TAB[S.tab])().catch(() => {}); } }
+  function refreshTab() { if (S.tab === 'ai') { aiTai(false).catch(() => {}); return; } if (['tq', 'lich', 'phieu', 'quay', 'tk', 'ton', 'san', 'kenh', 'kpi', 'web', 'ngay', 'kd', 'kdso'].indexOf(S.tab) >= 0 && !S.kdSua && !document.activeElement.closest('form, #mk-nd input, #mk-nd textarea, #mk-nd select')) { (TAB[S.tab])().catch(() => {}); } }
 
   /* ---------- hành động bấm ---------- */
   const ACT = {
@@ -3521,7 +3524,7 @@ window.MKT_URL = "https://script.google.com/macros/s/AKfycbz3nygb0xU0mrrmRsp57zP
     dangXuat: async () => { try { await api('logout'); } catch (e) {} dangXuatLocal(''); },
     bell: async () => { const p = $('mk-pan'); if (p.style.display !== 'none') { p.style.display = 'none'; return; } p.style.display = ''; p.innerHTML = '<div>Đang tải…</div>'; try { const r = await api('notiList'); S.thongBao = r.noti; p.innerHTML = (r.noti.length ? '<div data-a="docHet" style="color:#1D4ED8">✓ Đánh dấu đã đọc tất cả</div>' + r.noti.map(n => `<div class="${n.read ? '' : 'un'}" data-a="mo" data-l="${esc(n.link)}" data-id="${n.id}">${esc(n.text)}<br><small style="color:var(--muted)">${gio(n.time)}</small></div>`).join('') : '<div>Chưa có thông báo.</div>'); } catch (e) { p.innerHTML = '<div>' + esc(e.message) + '</div>'; } },
     docHet: async () => { await api('notiRead', { all: true }); $('mk-pan').style.display = 'none'; $('mk-nb').textContent = ''; },
-    mo: async b => { const l = b.dataset.l || 'tq'; try { await api('notiRead', { ids: [Number(b.dataset.id)] }); } catch (e) {} $('mk-pan').style.display = 'none'; const [k, x] = l.split(':'); if (k === 'quay' && x) S.wkQuay = x; if (k === 'bc' && x) S.wkBc = x; if (k === 'phieu' && x) S.moPhieu[x] = true; S.tab = k; chuyenTab(k); ping(); },
+    mo: async b => { const l = b.dataset.l || 'tq'; try { await api('notiRead', { ids: [Number(b.dataset.id)] }); } catch (e) {} $('mk-pan').style.display = 'none'; const [k, x] = l.split(':'); if (k === 'quay' && x) S.wkQuay = x; if (k === 'bc' && x) S.wkBc = x; if (k === 'phieu' && x) S.moPhieu[x] = true; if (k === 'kd' && x) { S.kdMo = Object.assign(S.kdMo || {}, { [x]: true }); S.kdCuon = x; S.kdSua = null; } S.tab = k; chuyenTab(k); ping(); },
     // lịch
     wkBc: b => { S.wkBc = addD(S.wkBc, Number(b.dataset.n)); chuyenTab('bc'); },
     wkLich: b => { S.wkLich = addD(S.wkLich, Number(b.dataset.n)); chuyenTab('lich'); },
@@ -4246,7 +4249,7 @@ window.MKT_URL = "https://script.google.com/macros/s/AKfycbz3nygb0xU0mrrmRsp57zP
     $('mk-nd').innerHTML = `<div id="mk-tam">${tam}</div><div class="mk-card"><h3>👥 Tài khoản <span class="r mk-n" style="font-weight:400">Chỉ anh thấy mục này</span></h3><div class="mk-wrap"><table><tr><th>Họ tên</th><th>Tên đăng nhập</th><th>Vai trò</th><th>Lần cuối vào</th><th>Trạng thái</th><th></th></tr>
       ${r.users.map(u => `<tr><td>${avTen(u.user, 28)}</td><td>${esc(u.user)}</td><td>${esc(VAI[u.vai])}</td><td>${u.lastLogin ? gio(u.lastLogin) : '–'}</td><td>${u.locked ? chip('Đã khóa', 'r') : u.tam ? chip('Khóa tạm (sai MK)', 'w') : u.must ? chip('Chưa đổi MK tạm', 'w') : chip('Hoạt động', 'ok')}</td><td><button class="mk-btn s" data-a="avDoi" data-u="${esc(u.user)}">Đổi ảnh</button>${u.av ? ` <button class="mk-btn s" data-a="avXoa" data-u="${esc(u.user)}">Xóa ảnh</button>` : ''} ${u.user === S.me.user ? '' : `<button class="mk-btn s" data-a="tkReset" data-u="${esc(u.user)}">Cấp lại MK</button> <button class="mk-btn s" data-a="tkKhoa" data-u="${esc(u.user)}" data-k="${u.locked ? 0 : 1}">${u.locked ? 'Mở khóa' : 'Khóa'}</button>`}</td></tr>`).join('')}</table></div>
       <p class="mk-n">Nhân sự nghỉ việc → bấm Khóa (giữ lịch sử, không xóa). Sai 5 lần → tự khóa 15 phút.</p>
-      <form data-f="tkAdd" class="mk-row"><input name="user" placeholder="tên đăng nhập" required style="width:150px" autocapitalize="none"><input name="ten" placeholder="Họ tên" required style="width:150px"><select name="vai"><option value="content">Nội dung</option><option value="crew">Quay dựng (part-time)</option><option value="lead">Trưởng nhóm</option><option value="admin">Quản lý (toàn quyền như anh)</option></select><button class="mk-btn p" type="submit">+ Thêm tài khoản</button><span class="mk-err" id="mk-tke"></span></form></div>
+      <form data-f="tkAdd" class="mk-row"><input name="user" placeholder="tên đăng nhập" required style="width:150px" autocapitalize="none"><input name="ten" placeholder="Họ tên" required style="width:150px"><select name="vai"><option value="content">Nội dung</option><option value="crew">Quay dựng (part-time)</option><option value="lead">Trưởng nhóm</option><option value="admin">Quản lý (toàn quyền như anh)</option><option value="kd">Trưởng phòng Kinh doanh</option></select><button class="mk-btn p" type="submit">+ Thêm tài khoản</button><span class="mk-err" id="mk-tke"></span></form></div>
       <div class="mk-card"><h3>🛡️ Phân quyền (kiểm tra ở máy chủ)</h3><div class="mk-wrap"><table style="font-size:13px"><tr><th>Mục</th><th>Anh</th><th>Hòa Lương</th><th>Quang Huy</th><th>Thành Long</th></tr>
       <tr><td>Tổng quan, Trao đổi, bình luận</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td></tr>
       <tr><td>Lịch làm việc</td><td>Xem cả phòng</td><td>Xem cả phòng</td><td>Xem cả phòng</td><td>Xem + đăng ký lịch mình</td></tr>
@@ -4256,6 +4259,324 @@ window.MKT_URL = "https://script.google.com/macros/s/AKfycbz3nygb0xU0mrrmRsp57zP
       <tr><td>Giá vốn, lợi nhuận, tab khác của app</td><td>✅</td><td>–</td><td>–</td><td>–</td></tr></table></div><p class="mk-n">Nhân viên dùng trang riêng (không chứa số liệu kinh doanh). Cả phòng không thấy giá vốn/lợi nhuận.</p></div>
       <div class="mk-card"><h3>Nhật ký đăng nhập & duyệt <span class="r"><button class="mk-btn s" data-a="tkLog">Xem 150 dòng gần nhất</button></span></h3><div class="mk-wrap" id="mk-log"></div></div>`;
   };
+    /* ===== 12/12/2026 PHÒNG KINH DOANH (QT-16) – chèn vào trong mkt.js tại dấu KD (build-app.mjs) =====
+     Phiếu đề xuất CTKM → Giám đốc chốt (24h) → Thông báo + Danh mục → Triển khai → Báo cáo kết quả (≤05 ngày). Số 4 kênh: Zalo, Facebook, Bán buôn, CTV.
+     Không có giá vốn/lợi nhuận (máy chủ cũng chặn). */
+  const KD_K = [['zalo', 'Zalo'], ['facebook', 'Facebook'], ['buon', 'Bán buôn'], ['ctv', 'CTV']];
+  const KD_TEN = Object.fromEntries(KD_K);
+  const KD_LOAI = { thang: 'CTKM tháng', bosung: 'CTKM bổ sung' };
+  const KD_MAU = { 'Nháp': 'n2', 'Chờ duyệt': 'w', 'Cần sửa': 'r', 'Không duyệt': 'r', 'Đã duyệt': 'b', 'Đang chạy': 'ok', 'Đã kết thúc': 'p', 'Đã báo cáo': 'ok' };
+  const kdTien = v => v ? Number(v).toLocaleString('vi-VN') : '';
+  const kdSo = s => Number(String(s == null ? '' : s).replace(/[^\d]/g, '')) || 0;
+  const kdDt = s => s ? s.slice(11, 16) + ' ' + s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : '…';
+  const kdNgay = s => s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : '';
+  const kdGioDu = iso => { const d = new Date(Date.parse(iso) + 7 * 36e5); return isNaN(d) ? '' : d.toISOString().slice(11, 16) + ' ' + d.toISOString().slice(8, 10) + '/' + d.toISOString().slice(5, 7) + '/' + d.toISOString().slice(0, 4); };
+  const kdVnNow = () => new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 16);
+  const kdGioCon = (iso, gio) => { const h = (new Date(iso).getTime() + gio * 36e5 - Date.now()) / 36e5; return h; };
+  const kdTongMt = (mt, k) => KD_K.reduce((a, [c]) => a + ((mt || {})[c] || {})[k || 'ds'] || 0, 0);
+  // doanh số hệ thống (nhanh.vn, đã gồm VAT như báo cáo) của các kênh trong khoảng ngày
+  function kdThucTe(so, kenh, tu, den) {
+    const o = {}; KD_K.forEach(([k]) => { o[k] = 0; }); if (!so || !so.ngay || !tu) return null;
+    const a = tu.slice(0, 10), b = (den || '9999').slice(0, 10); let co = false;
+    Object.keys(so.ngay).forEach(d => { if (d >= a && d <= b) { co = true; KD_K.forEach(([k]) => { o[k] += so.ngay[d][k] || 0; }); } });
+    if (!co) return null; o.tong = (kenh && kenh.length ? kenh : KD_K.map(x => x[0])).reduce((s, k) => s + (o[k] || 0), 0); return o;
+  }
+  const kdBar = (p, mau) => `<div class="mk-bar"><i style="width:${Math.min(100, Math.max(0, p || 0))}%;background:${mau || (p >= 100 ? '#16A34A' : p >= 70 ? '#D97706' : '#DC2626')}"></i></div>`;
+
+  function kdCss() {
+    if (document.getElementById('kd-css')) return;
+    const st = document.createElement('style'); st.id = 'kd-css';
+    st.textContent = `.kd-f h4{margin:14px 0 6px;font-size:15px}.kd-f textarea{width:100%;min-height:70px;font:inherit;padding:8px;border:1px solid var(--line,#E2E8F0);border-radius:8px;background:var(--card,#fff);color:inherit}
+.kd-f input,.kd-f select{font:inherit;padding:7px 8px;border:1px solid var(--line,#E2E8F0);border-radius:8px;background:var(--card,#fff);color:inherit}
+.kd-f table{width:100%;border-collapse:collapse}.kd-f td,.kd-f th{border:1px solid var(--line,#E2E8F0);padding:4px 6px;text-align:left;font-size:13px}.kd-f td input{width:100%;min-width:70px}
+.kd-qua{border:2px solid #B8680A;border-radius:10px;padding:8px 10px;margin-top:8px}.kd-qua h4{color:#B8680A;margin-top:0}
+.kd-g{color:var(--muted,#64748B);font-size:12px;font-style:italic;margin:2px 0 4px}.kd-nhac{border-left:4px solid #DC2626}.kd-nhac li{margin:3px 0}
+.kd-p{border-left:4px solid var(--line,#E2E8F0)}.kd-p.on{border-left-color:#DC2626}.kd-p h3{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 4px;font-size:15px;cursor:pointer}
+.kd-kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.kd-kv .mk-card{margin:0}.kd-big{font-size:20px;font-weight:800}
+.kd-box{background:rgba(100,116,139,.08);border-radius:8px;padding:8px 10px;margin:6px 0;white-space:pre-wrap}`;
+    document.head.appendChild(st);
+  }
+
+  /* ---------- Tab Đề xuất CTKM ---------- */
+  TAB.kd = async () => {
+    kdCss();
+    const r = await api('kdDs'); S.kdDs = r.ds; S.kdSoLieu = r.so; const ad = S.me.vai === 'admin', now = kdVnNow();
+    if (S.kdSua) return kdVeForm();
+    // nhắc việc
+    const nhac = [];
+    const ym = now.slice(0, 7), y = +ym.slice(0, 4), m = +ym.slice(5, 7), sau = m === 12 ? (y + 1) + '-01' : y + '-' + String(m + 1).padStart(2, '0');
+    const coThang = r.ds.some(p => p.loai === 'thang' && p.data.tu && p.data.tu.slice(0, 7) === sau && p.status !== 'Nháp');
+    if (!coThang) { const han = ym + '-27T23:59', con = Math.ceil((Date.parse(han + 'Z') - Date.parse(now + 'Z')) / 864e5); nhac.push(`<b>CTKM tháng ${sau.slice(5)}/${sau.slice(0, 4)}</b>: hạn gửi Giám đốc <b>27/${ym.slice(5)}</b> – ${con >= 0 ? 'còn ' + con + ' ngày' : '<span style="color:#DC2626">đã TRỄ ' + (-con) + ' ngày</span>'}`); }
+    r.ds.forEach(p => {
+      if (p.status === 'Chờ duyệt') { const h = kdGioCon(p.sentAt, 24); nhac.push(`#${p.id} ${esc(p.ten)}: chờ Giám đốc chốt – ${h > 0 ? 'còn ' + Math.ceil(h) + ' giờ' : '<span style="color:#DC2626">quá 24h</span>'}`); }
+      if (p.status === 'Cần sửa') nhac.push(`#${p.id} ${esc(p.ten)}: Giám đốc yêu cầu <b>sửa lại</b> – ${esc(p.note)}`);
+      if (p.status === 'Nháp' && p.hanGui) nhac.push(`#${p.id} ${esc(p.ten)}: còn ở <b>nháp</b> – hạn gửi ${kdDt(p.hanGui)}${now > p.hanGui ? ' <span style="color:#DC2626">(đã trễ)</span>' : ''}`);
+      if (p.hienThi === 'Đã duyệt') nhac.push(`#${p.id} ${esc(p.ten)}: đã duyệt → làm <b>Thông báo + Danh mục</b> rồi bấm Triển khai`);
+      if (p.hienThi === 'Đã kết thúc' && !p.bcAt) nhac.push(`#${p.id} ${esc(p.ten)}: đã kết thúc → <b>báo cáo kết quả</b> trước ${kdNgay(p.hanBc)}${now > p.hanBc ? ' <span style="color:#DC2626">(đã trễ)</span>' : ''}`);
+      if (ad && p.bcAt && !p.bcNx) nhac.push(`#${p.id} ${esc(p.ten)}: có báo cáo kết quả chờ Giám đốc nhận xét`);
+    });
+    const loc = S.kdLoc || 'dang', DS = r.ds.filter(p => loc === 'tat' ? true : loc === 'xong' ? ['Đã báo cáo', 'Không duyệt'].indexOf(p.status) >= 0 : ['Đã báo cáo', 'Không duyệt'].indexOf(p.status) < 0);
+    $('mk-nd').innerHTML = `
+      <div class="mk-card"><div class="mk-row"><b style="font-size:16px">📝 Đề xuất chương trình khuyến mại</b><span class="mk-n">Zalo · Facebook · Bán buôn · CTV</span>
+        <span style="margin-left:auto" class="mk-row">${S.me.vai === 'kd' || ad ? `<button class="mk-btn p" data-a="kdMoi" data-l="thang">+ CTKM tháng</button><button class="mk-btn" data-a="kdMoi" data-l="bosung">+ CTKM bổ sung</button>` : ''}<button class="mk-btn" data-a="kdInTrang" data-id="0">🖨 In phiếu trắng</button></span></div>
+        <p class="mk-n" style="margin:6px 0 0">CTKM tháng: gửi Giám đốc <b>ngày 27 hằng tháng</b> · CTKM bổ sung: gửi <b>trước 03 ngày</b> · Giám đốc trả lời trong <b>24h</b> · Chốt xong mới làm Thông báo + Danh mục · Báo cáo kết quả <b>≤ 05 ngày</b> sau khi kết thúc.</p></div>
+      ${nhac.length ? `<div class="mk-card kd-nhac"><b>⏰ Việc cần làm</b><ul style="margin:6px 0 0;padding-left:18px">${nhac.map(x => '<li>' + x + '</li>').join('')}</ul></div>` : ''}
+      <div class="mk-sub2">${[['dang', 'Đang xử lý'], ['xong', 'Đã xong'], ['tat', 'Tất cả']].map(([k, l]) => `<button data-a="kdLoc" data-k="${k}"${k === loc ? ' class="on"' : ''}>${l}</button>`).join('')}</div>
+      ${DS.length ? DS.map(kdThe).join('') : '<div class="mk-card mk-n">Chưa có phiếu nào. Bấm "+ CTKM tháng" để lập phiếu.</div>'}`;
+    if (S.kdCuon) { const e = document.getElementById('kd-p-' + S.kdCuon); if (e) e.scrollIntoView({ block: 'start' }); S.kdCuon = null; }
+  };
+
+  function kdThe(p) {
+    const ad = S.me.vai === 'admin', minh = p.user === S.me.user || ad, mo = S.kdMo && S.kdMo[p.id], d = p.data, mt = kdTongMt(d.mt);
+    const tt = kdThucTe(S.kdSoLieu, d.kenh, d.tu, d.den), pt = tt && mt ? Math.round(tt.tong / mt * 100) : null;
+    const nut = [];
+    if (minh && ['Nháp', 'Cần sửa'].indexOf(p.status) >= 0) nut.push(`<button class="mk-btn p s" data-a="kdSua" data-id="${p.id}">✏️ Sửa / gửi</button>`);
+    if (minh && p.status === 'Nháp') nut.push(`<button class="mk-btn s" data-a="kdXoa" data-id="${p.id}">🗑 Xóa nháp</button>`);
+    nut.push(`<button class="mk-btn s" data-a="kdIn" data-id="${p.id}">🖨 In phiếu</button>`);
+    if (p.bcAt) nut.push(`<button class="mk-btn s" data-a="kdInBc" data-id="${p.id}">🖨 In báo cáo</button>`);
+    if (S.me.vai === 'kd' || ad) nut.push(`<button class="mk-btn s" data-a="kdNhan" data-id="${p.id}" title="Tạo phiếu mới từ phiếu này">⧉ Nhân bản</button>`);
+    let h = `<div class="mk-card kd-p${p.status === 'Chờ duyệt' || p.status === 'Cần sửa' ? ' on' : ''}" id="kd-p-${p.id}">
+      <h3 data-a="kdMo" data-id="${p.id}">${mo ? '▾' : '▸'} #${p.id} ${esc(p.ten)} ${chip(KD_LOAI[p.loai] || p.loai, p.loai === 'bosung' ? 'p' : 'b')} ${chip(p.hienThi, KD_MAU[p.hienThi])}${p.late ? chip('Gửi trễ hạn', 'r') : ''}${p.bcLate ? chip('Báo cáo trễ', 'r') : ''}</h3>
+      <div class="mk-n">${kdDt(d.tu)} → ${kdDt(d.den)} · ${(d.kenh || []).map(k => KD_TEN[k]).join(', ') || 'chưa chọn kênh'} · Mục tiêu ${kdTien(mt) || '–'}đ${p.sentAt ? ' · gửi ' + gio(p.sentAt) : ''}</div>
+      ${pt != null && ['Đang chạy', 'Đã kết thúc', 'Đã báo cáo', 'Đã duyệt'].indexOf(p.hienThi) >= 0 ? `<div style="margin-top:6px"><b>${kdTien(tt.tong)}đ</b> / ${kdTien(mt)}đ (${pt}%) <span class="mk-n">– doanh số hệ thống các kênh áp dụng trong thời gian CTKM</span>${kdBar(pt)}</div>` : ''}
+      <div class="mk-row" style="margin-top:8px">${nut.join('')}</div>`;
+    if (mo) h += kdChiTiet(p, tt);
+    return h + '</div>';
+  }
+
+  function kdChiTiet(p, tt) {
+    const ad = S.me.vai === 'admin', d = p.data, minh = p.user === S.me.user || ad;
+    let h = `<div style="margin-top:10px"><b>1. Lý do</b><div class="kd-box">${esc(d.lyDo) || '–'}</div>
+      <b>2. Mục tiêu</b><div class="mk-wrap"><table><tr><th>Kênh</th><th>Doanh số mục tiêu</th><th>SL SP</th><th>Số đơn</th>${tt ? '<th>Thực tế (hệ thống)</th>' : ''}</tr>
+      ${KD_K.map(([k, l]) => { const o = (d.mt || {})[k] || {}; return `<tr><td>${l}</td><td>${kdTien(o.ds)}</td><td>${kdTien(o.sl)}</td><td>${kdTien(o.don)}</td>${tt ? `<td>${kdTien(tt[k])}</td>` : ''}</tr>`; }).join('')}
+      <tr><td><b>Tổng</b></td><td><b>${kdTien(kdTongMt(d.mt))}</b></td><td>${kdTien(kdTongMt(d.mt, 'sl'))}</td><td>${kdTien(kdTongMt(d.mt, 'don'))}</td>${tt ? `<td><b>${kdTien(tt.tong)}</b></td>` : ''}</tr></table></div>${d.mtKhac ? `<div class="mk-n">Mục tiêu khác: ${esc(d.mtKhac)}</div>` : ''}
+      <b>3. Chi tiết triển khai</b><div class="kd-box">a) Hình thức: ${esc(d.ctA) || '–'}\nb) Sản phẩm áp dụng: ${esc(d.ctB) || '–'}\nc) Cách truyền thông / lưu ý: ${esc(d.ctC) || '–'}</div>
+      ${(d.qua || []).length ? `<b style="color:#B8680A">🎁 Quà tặng</b><div class="mk-wrap"><table><tr><th>Điều kiện</th><th>Mã hàng áp dụng</th><th>Quà</th><th>Giá trị/quà</th><th>SL</th></tr>${d.qua.map(q => `<tr><td>${esc(q.dk)}</td><td>${esc(q.ma)}</td><td>${esc(q.qua)}</td><td>${kdTien(q.gt)}</td><td>${kdTien(q.sl)}</td></tr>`).join('')}</table></div><div class="mk-n">Tổng giá trị quà dự kiến: <b>${kdTien(d.qua.reduce((a, q) => a + q.gt * (q.sl || 0), 0))}đ</b></div>` : ''}
+      <b>4. Thời gian:</b> ${kdDt(d.tu)} → ${kdDt(d.den)} · <b>5. Kênh:</b> ${(d.kenh || []).map(k => KD_TEN[k]).join(', ')}${d.kenhKhac ? ' · ' + esc(d.kenhKhac) : ''}
+      ${p.note ? `<div class="kd-box"><b>Ý kiến Giám đốc:</b> ${esc(p.note)}</div>` : ''}</div>`;
+    // Giám đốc chốt
+    if (ad && p.status === 'Chờ duyệt') {
+      const hc = kdGioCon(p.sentAt, 24);
+      h += `<form class="mk-card kd-f" data-f="kdDuyet" data-id="${p.id}" style="border-color:#DC2626;margin-top:10px"><b>✅ Giám đốc chốt phiếu</b> <span class="mk-n">(${hc > 0 ? 'còn ' + Math.ceil(hc) + ' giờ trong hạn 24h' : 'đã quá 24h'})</span>
+        <p class="mk-row"><label><input type="radio" name="kq" value="Đã duyệt" checked> Đồng ý</label><label><input type="radio" name="kq" value="Cần sửa"> Sửa lại</label><label><input type="radio" name="kq" value="Không duyệt"> Không duyệt</label></p>
+        <textarea name="note" placeholder="Ý kiến (bắt buộc khi Sửa lại / Không duyệt)"></textarea><p><button class="mk-btn p" type="submit">Gửi ý kiến</button></p></form>`;
+    }
+    // Thông báo + danh mục
+    if (['Đã duyệt', 'Đang chạy'].indexOf(p.status) >= 0 || p.tb || p.dmLink) {
+      const sua = minh && ['Đã duyệt', 'Đang chạy'].indexOf(p.status) >= 0;
+      h += `<div class="mk-card kd-f" style="margin-top:10px;border-color:#2563EB"><b>📢 Thông báo + Danh mục hàng giảm giá</b>
+        ${sua ? `<form data-f="kdTb" data-id="${p.id}"><h4>Thông báo <span class="mk-n" style="font-weight:400">– bấm "Soạn tự động" để lấy nội dung từ phiếu đã duyệt, sửa lại cho gọn</span></h4>
+          <textarea name="tb" id="kd-tb-${p.id}" style="min-height:180px">${esc(p.tb || '')}</textarea>
+          <p class="mk-row"><button type="button" class="mk-btn s" data-a="kdSoanTb" data-id="${p.id}">✨ Soạn tự động</button><button type="button" class="mk-btn s" data-a="kdChepTb" data-id="${p.id}">📋 Chép</button><button type="button" class="mk-btn s" data-a="kdInTb" data-id="${p.id}">🖨 In thông báo</button></p>
+          <h4>Danh mục hàng giảm giá</h4>${p.dmLink ? `<p>Đã có: <a href="${esc(p.dmLink)}" target="_blank" rel="noopener">${esc(p.dmTen || 'Danh mục')}</a></p>` : ''}
+          <p class="mk-row"><input type="file" name="dm" accept=".xlsx,.xls,.csv,.pdf"><span class="mk-n">hoặc link:</span><input name="dmLink" placeholder="https://… (Google Sheet/Drive)" style="flex:1;min-width:200px" value="${p.dmTen === 'Link danh mục' ? esc(p.dmLink) : ''}"></p>
+          <p class="mk-row"><button class="mk-btn" type="submit">💾 Lưu</button>${p.status === 'Đã duyệt' ? `<button class="mk-btn g" type="button" data-a="kdChay" data-id="${p.id}">🚀 Lưu &amp; Triển khai</button>` : chip('Đang triển khai từ ' + gio(p.chayAt), 'ok')}</p></form>`
+        : `${p.tb ? `<div class="kd-box">${esc(p.tb)}</div><p><button class="mk-btn s" data-a="kdInTb" data-id="${p.id}">🖨 In thông báo</button></p>` : ''}${p.dmLink ? `<p>Danh mục: <a href="${esc(p.dmLink)}" target="_blank" rel="noopener">${esc(p.dmTen || 'Danh mục')}</a></p>` : ''}`}</div>`;
+    }
+    // Báo cáo kết quả
+    if (['Đang chạy', 'Đã báo cáo'].indexOf(p.status) >= 0 || (p.status === 'Đã duyệt' && p.hienThi === 'Đã kết thúc')) {
+      const bc = p.bc || {}, th = bc.thuc || {}, sua = minh && !p.bcNx;
+      h += `<div class="mk-card kd-f" style="margin-top:10px;border-color:#16A34A"><b>📊 Báo cáo kết quả triển khai</b> <span class="mk-n">– hạn ${kdNgay(p.hanBc)}${p.bcAt ? ' · nộp ' + gio(p.bcAt) : ''}</span>
+        ${sua ? `<form data-f="kdBc" data-id="${p.id}"><div class="mk-wrap"><table><tr><th>Kênh</th><th>Mục tiêu DS</th><th>Thực đạt DS</th><th>SL SP</th><th>Số đơn</th></tr>
+          ${KD_K.map(([k, l]) => { const o = th[k] || {}, g = o.ds || (tt ? tt[k] : 0); return `<tr><td>${l}</td><td>${kdTien(((p.data.mt || {})[k] || {}).ds)}</td><td><input class="kd-tien" name="ds_${k}" inputmode="numeric" value="${kdTien(g)}"></td><td><input class="kd-tien" name="sl_${k}" inputmode="numeric" value="${kdTien(o.sl)}"></td><td><input class="kd-tien" name="don_${k}" inputmode="numeric" value="${kdTien(o.don)}"></td></tr>`; }).join('')}</table></div>
+          <div class="kd-g">Doanh số điền sẵn từ hệ thống (nhanh.vn) theo thời gian CTKM – sửa lại nếu cần.</div>
+          ${(p.data.qua || []).length ? `<p>Số quà đã tặng: <input class="kd-tien" name="quaDaTang" inputmode="numeric" value="${kdTien(bc.quaDaTang)}" style="width:120px"></p>` : ''}
+          <h4>Làm tốt / hiệu quả</h4><textarea name="tot">${esc(bc.tot || '')}</textarea><h4>Chưa đạt, nguyên nhân</h4><textarea name="chuaDat">${esc(bc.chuaDat || '')}</textarea><h4>Đề xuất lần sau</h4><textarea name="deXuat">${esc(bc.deXuat || '')}</textarea>
+          <p><button class="mk-btn g" type="submit">${p.bcAt ? '💾 Cập nhật báo cáo' : '📨 Nộp báo cáo kết quả'}</button></p></form>`
+        : p.bcAt ? `<div class="mk-wrap"><table><tr><th>Kênh</th><th>Mục tiêu</th><th>Thực đạt</th><th>%</th><th>SL</th><th>Đơn</th></tr>${KD_K.map(([k, l]) => { const o = th[k] || {}, m = ((p.data.mt || {})[k] || {}).ds; return `<tr><td>${l}</td><td>${kdTien(m)}</td><td>${kdTien(o.ds)}</td><td>${m ? Math.round((o.ds || 0) / m * 100) + '%' : ''}</td><td>${kdTien(o.sl)}</td><td>${kdTien(o.don)}</td></tr>`; }).join('')}</table></div>
+          <div class="kd-box">Làm tốt: ${esc(bc.tot || '–')}\nChưa đạt: ${esc(bc.chuaDat || '–')}\nĐề xuất: ${esc(bc.deXuat || '–')}</div>` : '<p class="mk-n">Chưa có báo cáo.</p>'}
+        ${p.bcNx ? `<div class="kd-box"><b>Giám đốc nhận xét:</b> ${esc(p.bcNx)}</div>` : ad && p.bcAt ? `<form data-f="kdNx" data-id="${p.id}"><textarea name="t" placeholder="Giám đốc nhận xét báo cáo"></textarea><p><button class="mk-btn p" type="submit">Gửi nhận xét</button></p></form>` : ''}</div>`;
+    }
+    if ((p.lichSu || []).length) h += `<details style="margin-top:8px"><summary class="mk-n">Lịch sử phiếu</summary><ul class="mk-n">${p.lichSu.map(x => `<li>${gio(x.t)} · ${esc(tenCua(x.u))}: ${esc(x.v)}</li>`).join('')}</ul></details>`;
+    return h;
+  }
+
+  /* ---------- form lập / sửa phiếu ---------- */
+  function kdVeForm() {
+    const f = S.kdSua, d = f.data || {}, mt = d.mt || {}, qua = (d.qua && d.qua.length ? d.qua : [{}]);
+    const now = kdVnNow(), hanTxt = f.loai === 'thang' ? 'gửi Giám đốc ngày 27 tháng trước' : 'gửi trước giờ bắt đầu ít nhất 03 ngày';
+    $('mk-nd').innerHTML = `<form class="mk-card kd-f" data-f="kdPhieu" id="kd-form">
+      <div class="mk-row"><b style="font-size:17px">${f.id ? '✏️ Sửa phiếu #' + f.id : '📝 Phiếu đề xuất CTKM mới'}</b><span style="margin-left:auto" class="mk-row"><button type="button" class="mk-btn s" data-a="kdHuy">✕ Đóng</button></span></div>
+      ${f.note ? `<div class="kd-box" style="border-left:4px solid #DC2626"><b>Giám đốc yêu cầu sửa:</b> ${esc(f.note)}</div>` : ''}
+      <p class="mk-row"><label><input type="radio" name="loai" value="thang"${f.loai !== 'bosung' ? ' checked' : ''}> <b>CTKM tháng</b> <span class="mk-n">(gửi ngày 27)</span></label><label><input type="radio" name="loai" value="bosung"${f.loai === 'bosung' ? ' checked' : ''}> <b>CTKM bổ sung</b> <span class="mk-n">(gửi trước 03 ngày)</span></label></p>
+      <p><input class="mk-w100" name="ten" placeholder="Tên chương trình (vd: CTKM adidas cuối năm 16/12–03/01)" value="${esc(f.ten || '')}" required></p>
+      <h4>1. Lý do</h4><div class="kd-g">Vì sao làm CTKM này? (vd: NCC adidas giảm giá đến 03/01; tồn NCC lớn; cạnh tranh; xả hàng chậm…)</div><textarea name="lyDo">${esc(d.lyDo || '')}</textarea>
+      <h4>2. Mục tiêu</h4><div class="mk-wrap"><table><tr><th>Kênh</th><th>Doanh số (đ)</th><th>Số lượng SP</th><th>Số đơn</th></tr>
+        ${KD_K.map(([k, l]) => { const o = mt[k] || {}; return `<tr><td>${l}</td><td><input class="kd-tien" name="ds_${k}" inputmode="numeric" value="${kdTien(o.ds)}"></td><td><input class="kd-tien" name="sl_${k}" inputmode="numeric" value="${kdTien(o.sl)}"></td><td><input class="kd-tien" name="don_${k}" inputmode="numeric" value="${kdTien(o.don)}"></td></tr>`; }).join('')}
+        <tr><td><b>TỔNG</b></td><td><b id="kd-t-ds"></b></td><td><b id="kd-t-sl"></b></td><td><b id="kd-t-don"></b></td></tr></table></div>
+      <p><input class="mk-w100" name="mtKhac" placeholder="Mục tiêu khác (không bắt buộc): khách mới, xả bao nhiêu tồn…" value="${esc(d.mtKhac || '')}"></p>
+      <h4>3. Chi tiết ý tưởng, nội dung triển khai</h4>
+      <div class="kd-g">a) Hình thức KM – vd: giảm 15–65% theo danh mục; mua 2 giảm thêm 5%; đồng giá…</div><textarea name="ctA">${esc(d.ctA || '')}</textarea>
+      <div class="kd-g">b) Sản phẩm áp dụng – vd: 808 mã adidas theo danh mục đính kèm; loại trừ…</div><textarea name="ctB">${esc(d.ctB || '')}</textarea>
+      <div class="kd-g">c) Cách truyền thông / lưu ý – vd: gửi tin Zalo khách cũ, đăng FB, báo giá buôn cho đại lý, gửi CTV…</div><textarea name="ctC">${esc(d.ctC || '')}</textarea>
+      <div class="kd-qua"><h4>🎁 Quà tặng (nếu có) – ghi rõ điều kiện, mã hàng, quà là gì, giá trị bao nhiêu</h4><div class="mk-wrap"><table id="kd-qua"><tr><th>Điều kiện</th><th>Mã hàng áp dụng</th><th>Quà (tên + mã)</th><th>Giá trị/quà (đ)</th><th>SL</th><th></th></tr>
+        ${qua.map(kdDongQua).join('')}</table></div><p class="mk-row"><button type="button" class="mk-btn s" data-a="kdThemQua">+ Thêm dòng quà</button><span class="mk-n">Tổng giá trị quà: <b id="kd-t-qua">0</b>đ</span></p></div>
+      <h4>4. Ngày giờ thực hiện</h4><p class="mk-row">Từ <input type="datetime-local" name="tu" value="${esc(d.tu || '')}"> đến <input type="datetime-local" name="den" value="${esc(d.den || '')}"></p>
+      <div class="kd-g" id="kd-han">Hạn: ${hanTxt}.</div>
+      <h4>5. Kênh áp dụng</h4><p class="mk-row">${KD_K.map(([k, l]) => `<label><input type="checkbox" name="kenh" value="${k}"${(d.kenh || []).indexOf(k) >= 0 ? ' checked' : ''}> ${l}</label>`).join('')}<input name="kenhKhac" placeholder="Khác (ghi chú)" value="${esc(d.kenhKhac || '')}"></p>
+      <p class="mk-n">Nguyên tắc: giá bán ngoài sàn không thấp hơn giá NCC đang bán; chưa được Giám đốc chốt thì không làm Thông báo, không áp dụng cho khách.</p>
+      <div class="mk-err" id="kd-fe"></div>
+      <p class="mk-row"><button class="mk-btn" type="submit">💾 Lưu nháp</button><button class="mk-btn p" type="button" data-a="kdLuuGui">📨 Lưu &amp; gửi Giám đốc</button><button class="mk-btn" type="button" data-a="kdInNhap">🖨 In phiếu</button></p></form>`;
+    const fm = $('kd-form'); fm.addEventListener('input', kdTinhForm); fm.addEventListener('focusout', e => { if (e.target.classList.contains('kd-tien')) e.target.value = kdTien(kdSo(e.target.value)); }); kdTinhForm();
+  }
+  const kdDongQua = q => `<tr><td><input name="q_dk" value="${esc(q.dk || '')}" placeholder="vd: đơn từ 2.000.000đ"></td><td><input name="q_ma" value="${esc(q.ma || '')}" placeholder="mã/nhóm SP"></td><td><input name="q_qua" value="${esc(q.qua || '')}" placeholder="tên + mã quà"></td><td><input class="kd-tien" name="q_gt" inputmode="numeric" value="${kdTien(q.gt)}"></td><td><input class="kd-tien" name="q_sl" inputmode="numeric" value="${kdTien(q.sl)}" style="min-width:50px"></td><td><button type="button" class="mk-btn s" data-a="kdBoQua">✕</button></td></tr>`;
+  function kdTinhForm() {
+    const f = $('kd-form'); if (!f) return; const g = n => kdSo((f.querySelector(`[name="${n}"]`) || {}).value);
+    ['ds', 'sl', 'don'].forEach(t => { const e = $('kd-t-' + t); if (e) e.textContent = kdTien(KD_K.reduce((a, [k]) => a + g(t + '_' + k), 0)) || '0'; });
+    let q = 0; f.querySelectorAll('#kd-qua tr').forEach(tr => { const gt = tr.querySelector('[name=q_gt]'), sl = tr.querySelector('[name=q_sl]'); if (gt) q += kdSo(gt.value) * kdSo(sl.value); }); $('kd-t-qua').textContent = kdTien(q) || '0';
+    const loai = (f.querySelector('[name=loai]:checked') || {}).value, tu = f.tu.value, h = $('kd-han');
+    if (tu && /T\d\d:\d\d/.test(tu)) { let han; if (loai === 'thang') { const y = +tu.slice(0, 4), m = +tu.slice(5, 7); han = new Date(Date.UTC(y, m - 2, 27)).toISOString().slice(0, 10) + 'T23:59'; } else { const d = new Date(Date.parse(tu.slice(0, 10) + 'T00:00Z') - 3 * 864e5); han = d.toISOString().slice(0, 10) + 'T' + tu.slice(11, 16); }
+      const tre = kdVnNow() > han; h.innerHTML = `Hạn gửi Giám đốc: <b>${kdDt(han)}</b>${tre ? ' – <b style="color:#DC2626">đã quá hạn, phiếu sẽ ghi "gửi trễ"</b>' : ''}`; }
+  }
+  function kdDocForm() {
+    const f = $('kd-form'), v = n => (f.querySelector(`[name="${n}"]`) || {}).value || '', mt = {};
+    KD_K.forEach(([k]) => { mt[k] = { ds: kdSo(v('ds_' + k)), sl: kdSo(v('sl_' + k)), don: kdSo(v('don_' + k)) }; });
+    const qua = [...f.querySelectorAll('#kd-qua tr')].filter(tr => tr.querySelector('[name=q_dk]')).map(tr => ({ dk: tr.querySelector('[name=q_dk]').value, ma: tr.querySelector('[name=q_ma]').value, qua: tr.querySelector('[name=q_qua]').value, gt: kdSo(tr.querySelector('[name=q_gt]').value), sl: kdSo(tr.querySelector('[name=q_sl]').value) })).filter(q => q.dk || q.ma || q.qua || q.gt || q.sl);
+    return { id: S.kdSua.id || null, ten: v('ten').trim(), loai: (f.querySelector('[name=loai]:checked') || {}).value || 'thang',
+      data: { lyDo: v('lyDo'), mt, mtKhac: v('mtKhac'), ctA: v('ctA'), ctB: v('ctB'), ctC: v('ctC'), qua, tu: v('tu').slice(0, 16), den: v('den').slice(0, 16), kenh: [...f.querySelectorAll('[name=kenh]:checked')].map(x => x.value), kenhKhac: v('kenhKhac') } };
+  }
+  async function kdLuuForm(gui) {
+    const x = kdDocForm(), e = $('kd-fe'); e.textContent = ''; if (!x.ten) { e.textContent = 'Cần tên chương trình'; return; }
+    try {
+      const r = await api('kdLuu', x); S.kdSua.id = r.id;
+      if (gui) { if (!confirm('Gửi phiếu #' + r.id + ' cho Giám đốc? Sau khi gửi không sửa được (trừ khi Giám đốc trả về "Sửa lại").')) { flash('Đã lưu nháp #' + r.id, true); return; } const g = await api('kdGui', { id: r.id }); flash(g.tre ? 'Đã gửi – TRỄ hạn ' + kdDt(g.han) : 'Đã gửi Giám đốc', !g.tre); S.kdSua = null; S.kdMo = Object.assign(S.kdMo || {}, { [r.id]: true }); S.kdCuon = r.id; chuyenTab('kd'); }
+      else flash('Đã lưu nháp #' + r.id, true);
+    } catch (er) { e.textContent = er.message; }
+  }
+  const kdTim = id => (S.kdDs || []).find(p => p.id === Number(id));
+
+  Object.assign(ACT, {
+    kdMoi: b => { S.kdSua = { loai: b.dataset.l, data: { kenh: ['zalo', 'facebook', 'buon', 'ctv'] } }; kdVeForm(); window.scrollTo(0, 0); },
+    kdSua: b => { const p = kdTim(b.dataset.id); S.kdSua = { id: p.id, loai: p.loai, ten: p.ten, data: p.data, note: p.status === 'Cần sửa' ? p.note : '' }; kdVeForm(); window.scrollTo(0, 0); },
+    kdNhan: b => { const p = kdTim(b.dataset.id); S.kdSua = { loai: p.loai, ten: p.ten + ' (bản sao)', data: Object.assign({}, p.data, { tu: '', den: '' }) }; kdVeForm(); window.scrollTo(0, 0); flash('Đã chép nội dung – nhớ sửa ngày giờ và mục tiêu', true); },
+    kdHuy: () => { if (confirm('Đóng form? Phần chưa lưu sẽ mất.')) { S.kdSua = null; chuyenTab('kd'); } },
+    kdLuuGui: () => kdLuuForm(true),
+    kdThemQua: () => { $('kd-qua').insertAdjacentHTML('beforeend', kdDongQua({})); },
+    kdBoQua: b => { b.closest('tr').remove(); kdTinhForm(); },
+    kdMo: b => { S.kdMo = S.kdMo || {}; S.kdMo[b.dataset.id] = !S.kdMo[b.dataset.id]; TAB.kd(); },
+    kdLoc: b => { S.kdLoc = b.dataset.k; TAB.kd(); },
+    kdXoa: async b => { if (!confirm('Xóa phiếu nháp #' + b.dataset.id + '?')) return; await lam(b, () => api('kdXoa', { id: Number(b.dataset.id) }), 'Đã xóa'); TAB.kd(); },
+    kdIn: b => kdInPhieu(kdTim(b.dataset.id)),
+    kdInTrang: () => kdInPhieu(null),
+    kdInNhap: () => { const x = kdDocForm(); kdInPhieu({ id: x.id || '…', loai: x.loai, ten: x.ten, user: S.me.user, data: x.data, status: 'Nháp' }); },
+    kdInBc: b => kdInBaoCao(kdTim(b.dataset.id)),
+    kdSoanTb: b => { const p = kdTim(b.dataset.id), t = $('kd-tb-' + p.id); if (t.value.trim() && !confirm('Thay nội dung đang có bằng bản soạn tự động?')) return; t.value = kdSoanTb(p); },
+    kdChepTb: async b => { const t = $('kd-tb-' + b.dataset.id); try { await navigator.clipboard.writeText(t.value); flash('Đã chép thông báo', true); } catch (e) { t.select(); flash('Bấm Ctrl+C để chép', true); } },
+    kdInTb: b => { const p = kdTim(b.dataset.id), t = $('kd-tb-' + p.id); kdInTb(p, t ? t.value : p.tb); },
+    kdChay: async b => { const f = b.closest('form'); if (!confirm('Lưu và bắt đầu triển khai CTKM này?')) return; await kdGuiTb(f, true, b); }
+  });
+  async function kdDocFile(file) { if (file.size > 5 * 1024 * 1024) throw new Error('File danh mục quá 5MB'); const b64 = await new Promise((ok, loi) => { const r = new FileReader(); r.onerror = () => loi(new Error('Không đọc được file')); r.onload = () => ok(String(r.result).split(',')[1]); r.readAsDataURL(file); }); return { name: file.name, type: file.type, b64 }; }
+  async function kdGuiTb(f, chay, btn) {
+    const id = Number(f.dataset.id), o = { id, tb: f.tb.value, chay: !!chay };
+    try { const fl = f.dm.files[0]; if (fl) o.file = await kdDocFile(fl); else if (f.dmLink.value.trim()) o.dmLink = f.dmLink.value.trim(); } catch (e) { flash(e.message, false); return; }
+    try { await lam(btn, () => api('kdTb', o), chay ? 'Đã triển khai' : 'Đã lưu'); S.kdCuon = id; TAB.kd(); } catch (e) {}
+  }
+  Object.assign(FORM, {
+    kdPhieu: () => kdLuuForm(false),
+    kdDuyet: async f => { const kq = f.querySelector('[name=kq]:checked').value; if (kq !== 'Đã duyệt' && !f.note.value.trim()) { flash('Ghi rõ cần sửa gì / lý do không duyệt', false); return; } try { await lam(f.querySelector('button'), () => api('kdDuyet', { id: Number(f.dataset.id), kq, note: f.note.value }), 'Đã gửi ý kiến'); S.kdCuon = f.dataset.id; TAB.kd(); } catch (e) {} },
+    kdTb: f => kdGuiTb(f, false, f.querySelector('button[type=submit]')),
+    kdBc: async f => { const v = n => kdSo((f.querySelector(`[name="${n}"]`) || {}).value), thuc = {}; KD_K.forEach(([k]) => { thuc[k] = { ds: v('ds_' + k), sl: v('sl_' + k), don: v('don_' + k) }; });
+      try { const r = await lam(f.querySelector('button[type=submit]'), () => api('kdBc', { id: Number(f.dataset.id), bc: { thuc, quaDaTang: v('quaDaTang'), tot: f.tot.value, chuaDat: f.chuaDat.value, deXuat: f.deXuat.value } }), 'Đã nộp báo cáo'); if (r.tre) flash('Đã nộp – báo cáo TRỄ hạn 05 ngày', false); S.kdCuon = f.dataset.id; TAB.kd(); } catch (e) {} },
+    kdNx: async f => { if (!f.t.value.trim()) return; try { await lam(f.querySelector('button'), () => api('kdNx', { id: Number(f.dataset.id), text: f.t.value }), 'Đã gửi nhận xét'); TAB.kd(); } catch (e) {} }
+  });
+
+  /* ---------- soạn thông báo từ phiếu đã duyệt ---------- */
+  function kdSoanTb(p) {
+    const d = p.data, k = (d.kenh || []).map(x => KD_TEN[x]).join(', ');
+    let t = `THÔNG BÁO CHƯƠNG TRÌNH KHUYẾN MẠI\n${(p.ten || '').toUpperCase()}\n\n⏰ Thời gian: từ ${kdDt(d.tu)} đến ${kdDt(d.den)}\n📍 Áp dụng: ${k}${d.kenhKhac ? ' (' + d.kenhKhac + ')' : ''}\n\n🔥 Ưu đãi: ${d.ctA || ''}\n`;
+    if (d.ctB) t += `👟 Sản phẩm áp dụng: ${d.ctB}\n`;
+    if ((d.qua || []).length) t += `\n🎁 Quà tặng:\n` + d.qua.map(q => `- ${q.dk}: tặng ${q.qua}${q.gt ? ' (trị giá ' + kdTien(q.gt) + 'đ)' : ''}${q.ma ? ' – áp dụng: ' + q.ma : ''}${q.sl ? ' – số lượng có hạn: ' + kdTien(q.sl) + ' quà' : ''}`).join('\n') + '\n';
+    t += `\n📋 Danh mục hàng giảm giá: xem file đính kèm.\n`;
+    if (d.ctC) t += `\nLưu ý: ${d.ctC}\n`;
+    return t + `\nLi-Ning Đông Anh – Đại Bách Lâm`;
+  }
+
+  /* ---------- IN ---------- */
+  const KD_IN_CSS = `@page{size:A4;margin:11mm 12mm}*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#111;margin:0}
+    .pg{page-break-after:always}.pg:last-child{page-break-after:auto}.hd{display:flex;justify-content:space-between;border-bottom:2.5px solid #c8102e;padding-bottom:5px;font-size:11.5px}.r{text-align:right}
+    h1{text-align:center;font-size:19px;color:#c8102e;margin:12px 0 2px}.sub{text-align:center;margin-bottom:8px;font-size:12px;color:#444}
+    .meta{display:grid;grid-template-columns:1fr 1fr;gap:3px 18px;margin-bottom:8px;font-size:12.5px}.sec{border:1.5px solid #111;border-radius:6px;margin-bottom:7px;overflow:hidden;page-break-inside:avoid}
+    .sec h2{background:#111;color:#fff;font-size:12.5px;margin:0;padding:4px 8px}.sec.q{border-color:#b8680a}.sec.q h2{background:#b8680a}.bd{padding:5px 8px;white-space:pre-wrap;min-height:20px}
+    table{width:100%;border-collapse:collapse}th,td{border:1px solid #999;padding:3px 5px;text-align:left;vertical-align:top}th{background:#f1eeee}.c{text-align:right}
+    .ln{border-bottom:1px dotted #777;height:20px}.bx{display:inline-block;width:12px;height:12px;border:1.5px solid #111;margin-right:4px;vertical-align:-2px;text-align:center;line-height:10px;font-size:11px}
+    .sign{display:grid;grid-template-columns:1fr 1.3fr;gap:12px;margin-top:6px;page-break-inside:avoid}.sg{border:1.5px solid #c8102e;border-radius:6px;padding:6px 10px;min-height:120px}.sg h3{margin:0 0 5px;color:#c8102e;font-size:12.5px}
+    .ft{margin-top:6px;font-size:10.5px;color:#444}.tre{color:#c8102e;font-weight:700}@media screen{body{max-width:820px;margin:0 auto;padding:16px}}`;
+  function kdMoIn(title, body) {
+    const html = `<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>${esc(title)}</title><style>${KD_IN_CSS}</style></head><body>${body}<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>`;
+    const w = window.open('', '_blank');
+    if (w) { w.document.open(); w.document.write(html); w.document.close(); return; }
+    const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'; document.body.appendChild(f);
+    f.contentDocument.open(); f.contentDocument.write(html.replace(/<script>[\s\S]*?<\/script>/, '')); f.contentDocument.close();
+    setTimeout(() => { f.contentWindow.focus(); f.contentWindow.print(); setTimeout(() => f.remove(), 60000); }, 400);
+  }
+  const kdBx = on => `<span class="bx">${on ? '✓' : ''}</span>`;
+  const kdHd = (so, ngay) => `<div class="hd"><div><b>CÔNG TY TNHH ĐẦU TƯ THƯƠNG MẠI ĐẠI BÁCH LÂM</b><br>Phòng Kinh doanh</div><div class="r">Số: <b>${so}</b><br>Ngày gửi: ${ngay}</div></div>`;
+  const kdDong = n => Array.from({ length: n }, () => '<div class="ln"></div>').join('');
+  function kdInPhieu(p) {
+    const trang = !p, d = (p && p.data) || {}, mt = d.mt || {}, qua = d.qua || [];
+    const o = (v, n) => trang ? kdDong(n || 2) : `<div class="bd">${esc(v) || '&nbsp;'}</div>`;
+    const kq = p && p.decidedAt ? p.status : '';
+    const body = `<section class="pg">${kdHd(trang ? '…… /ĐX-KM' : 'KM-' + p.id + '/ĐX-KM', trang ? '…… /…… /……' : (p.sentAt ? kdGioDu(p.sentAt) : 'chưa gửi'))}
+      <h1>PHIẾU ĐỀ XUẤT CHƯƠNG TRÌNH KHUYẾN MẠI</h1><div class="sub">Kênh Zalo · Facebook · Bán buôn · CTV</div>
+      <div class="meta"><div>Loại: ${kdBx(!trang && p.loai === 'thang')} CTKM tháng (gửi ngày 27) &nbsp; ${kdBx(!trang && p.loai === 'bosung')} CTKM bổ sung (trước 03 ngày)</div><div>Người đề xuất: <b>${trang ? '……………………' : esc(tenCua(p.user))}</b></div>
+        <div style="grid-column:1/3">Tên chương trình: <b>${trang ? '……………………………………………………………………' : esc(p.ten)}</b>${!trang && p.late ? ' <span class="tre">(gửi trễ hạn)</span>' : ''}</div></div>
+      <div class="sec"><h2>1. LÝ DO</h2>${o(d.lyDo, 3)}</div>
+      <div class="sec"><h2>2. MỤC TIÊU</h2><table><tr><th>Kênh</th><th>Doanh số (đ)</th><th>Số lượng SP</th><th>Số đơn</th></tr>
+        ${KD_K.map(([k, l]) => { const x = mt[k] || {}; return `<tr><td>${l}</td><td class="c">${kdTien(x.ds)}</td><td class="c">${kdTien(x.sl)}</td><td class="c">${kdTien(x.don)}</td></tr>`; }).join('')}
+        <tr><th>TỔNG</th><th class="c">${trang ? '' : kdTien(kdTongMt(mt))}</th><th class="c">${trang ? '' : kdTien(kdTongMt(mt, 'sl'))}</th><th class="c">${trang ? '' : kdTien(kdTongMt(mt, 'don'))}</th></tr></table>${d.mtKhac ? `<div class="bd">Mục tiêu khác: ${esc(d.mtKhac)}</div>` : ''}</div>
+      <div class="sec"><h2>3. CHI TIẾT Ý TƯỞNG, NỘI DUNG TRIỂN KHAI</h2><div class="bd"><b>a) Hình thức KM:</b> ${trang ? '' : esc(d.ctA)}</div>${trang ? kdDong(2) : ''}<div class="bd"><b>b) Sản phẩm áp dụng:</b> ${trang ? '' : esc(d.ctB)}</div>${trang ? kdDong(1) : ''}<div class="bd"><b>c) Truyền thông / lưu ý:</b> ${trang ? '' : esc(d.ctC)}</div>${trang ? kdDong(1) : ''}</div>
+      <div class="sec q"><h2>🎁 QUÀ TẶNG (nếu có)</h2><table><tr><th>Điều kiện</th><th>Mã hàng áp dụng</th><th>Quà (tên + mã)</th><th>Giá trị/quà</th><th>SL</th></tr>
+        ${(trang || !qua.length ? [{}, {}] : qua).map(q => `<tr><td>${esc(q.dk || '')}&nbsp;</td><td>${esc(q.ma || '')}</td><td>${esc(q.qua || '')}</td><td class="c">${kdTien(q.gt)}</td><td class="c">${kdTien(q.sl)}</td></tr>`).join('')}</table>
+        <div class="bd">Tổng giá trị quà dự kiến: <b>${trang ? '' : kdTien(qua.reduce((a, q) => a + (q.gt || 0) * (q.sl || 0), 0)) || '0'}</b> đ</div></div>
+      <div class="sec"><h2>4. NGÀY GIỜ THỰC HIỆN</h2><div class="bd">Từ: <b>${trang ? '…… giờ …… ngày …… /…… /……' : kdDt(d.tu)}</b> &nbsp; đến: <b>${trang ? '…… giờ …… ngày …… /…… /……' : kdDt(d.den)}</b></div></div>
+      <div class="sec"><h2>5. KÊNH ÁP DỤNG</h2><div class="bd">${KD_K.map(([k, l]) => kdBx((d.kenh || []).indexOf(k) >= 0) + l).join(' &nbsp;&nbsp; ')}${d.kenhKhac ? ' &nbsp; Khác: ' + esc(d.kenhKhac) : ''}</div></div>
+      <div class="sign"><div class="sg"><h3>NGƯỜI ĐỀ XUẤT</h3>(ký, ghi rõ họ tên)<br><br><br><br><b>${trang ? '' : esc(tenCua(p.user))}</b></div>
+        <div class="sg"><h3>Ý KIẾN GIÁM ĐỐC <span style="font-weight:400;color:#111">(trả lời trong 24h)</span></h3>${kdBx(kq === 'Đã duyệt' || kq === 'Đang chạy' || kq === 'Đã báo cáo')} Đồng ý &nbsp; ${kdBx(kq === 'Cần sửa')} Sửa lại &nbsp; ${kdBx(kq === 'Không duyệt')} Không duyệt
+          ${p && p.note ? `<div class="bd">${esc(p.note)}</div>` : kdDong(2)}${p && p.decidedAt ? `<div>Ngày chốt: ${kdGioDu(p.decidedAt)}</div>` : ''}</div></div>
+      <div class="ft">Giám đốc trả lời trong 24h · Chỉ làm Thông báo + Danh mục sau khi Giám đốc đã chốt · Báo cáo kết quả gửi Giám đốc không quá 05 ngày sau khi kết thúc · Giá bán ngoài sàn không thấp hơn giá NCC.</div></section>`;
+    kdMoIn('Phieu de xuat KM ' + (p ? p.id : 'trang'), body);
+  }
+  function kdInBaoCao(p) {
+    const d = p.data, bc = p.bc || {}, th = bc.thuc || {};
+    const tong = KD_K.reduce((a, [k]) => a + ((th[k] || {}).ds || 0), 0), mtT = kdTongMt(d.mt);
+    const body = `<section class="pg">${kdHd('KM-' + p.id + '/BC-KM', kdGioDu(p.bcAt))}
+      <h1>BÁO CÁO KẾT QUẢ TRIỂN KHAI CTKM</h1><div class="sub">${esc(p.ten)} · ${kdDt(d.tu)} → ${kdDt(d.den)}${p.bcLate ? ' · <span class="tre">nộp trễ hạn</span>' : ''}</div>
+      <div class="sec"><h2>1. KẾT QUẢ SO VỚI MỤC TIÊU</h2><table><tr><th>Kênh</th><th>Mục tiêu DS</th><th>Thực đạt DS</th><th>% đạt</th><th>SL SP (MT / TĐ)</th><th>Số đơn (MT / TĐ)</th></tr>
+        ${KD_K.map(([k, l]) => { const m = (d.mt || {})[k] || {}, t = th[k] || {}; return `<tr><td>${l}</td><td class="c">${kdTien(m.ds)}</td><td class="c">${kdTien(t.ds)}</td><td class="c">${m.ds ? Math.round((t.ds || 0) / m.ds * 100) + '%' : ''}</td><td class="c">${kdTien(m.sl)} / ${kdTien(t.sl)}</td><td class="c">${kdTien(m.don)} / ${kdTien(t.don)}</td></tr>`; }).join('')}
+        <tr><th>TỔNG</th><th class="c">${kdTien(mtT)}</th><th class="c">${kdTien(tong)}</th><th class="c">${mtT ? Math.round(tong / mtT * 100) + '%' : ''}</th><th></th><th></th></tr></table>
+        ${(d.qua || []).length ? `<div class="bd">Quà đã tặng: <b>${kdTien(bc.quaDaTang) || 0}</b> / ${kdTien(d.qua.reduce((a, q) => a + (q.sl || 0), 0))} quà dự kiến</div>` : ''}</div>
+      <div class="sec"><h2>2. LÀM TỐT / HIỆU QUẢ</h2><div class="bd">${esc(bc.tot) || '&nbsp;'}</div></div>
+      <div class="sec"><h2>3. CHƯA ĐẠT, NGUYÊN NHÂN</h2><div class="bd">${esc(bc.chuaDat) || '&nbsp;'}</div></div>
+      <div class="sec"><h2>4. ĐỀ XUẤT LẦN SAU</h2><div class="bd">${esc(bc.deXuat) || '&nbsp;'}</div></div>
+      <div class="sign"><div class="sg"><h3>NGƯỜI BÁO CÁO</h3>(ký, ghi rõ họ tên)<br><br><br><br><b>${esc(tenCua(p.user))}</b></div><div class="sg"><h3>NHẬN XÉT CỦA GIÁM ĐỐC</h3>${p.bcNx ? `<div class="bd">${esc(p.bcNx)}</div>` : kdDong(4)}</div></div></section>`;
+    kdMoIn('Bao cao ket qua KM ' + p.id, body);
+  }
+  function kdInTb(p, text) {
+    kdMoIn('Thong bao KM ' + p.id, `<section class="pg">${kdHd('KM-' + p.id + '/TB-KM', kdGioDu(p.tbAt || new Date().toISOString()))}<div style="font-size:14px;line-height:1.6;white-space:pre-wrap;margin-top:14px">${esc(text || '')}</div>
+      ${p.dmLink ? `<p style="margin-top:14px">Danh mục hàng giảm giá: ${esc(p.dmLink)}</p>` : ''}<div class="sign" style="margin-top:20px"><div></div><div class="sg" style="min-height:90px"><h3>GIÁM ĐỐC DUYỆT</h3></div></div></section>`);
+  }
+
+  /* ---------- Tab Số liệu kênh ---------- */
+  TAB.kdso = async () => {
+    kdCss();
+    const r = await api('kdDs'); S.kdDs = r.ds; const so = r.so;
+    if (!so) { $('mk-nd').innerHTML = '<div class="mk-card mk-n">Chưa có số liệu – máy anh cập nhật mỗi sáng sau báo cáo 07:25.</div>'; return; }
+    const t = so.thang, ngayCon = Math.max(0, t.soNgay - t.ngayDa);
+    const the = KD_K.map(([k, l]) => { const o = t.kenh[k] || {}, p = o.mt ? Math.round(o.thuc / o.mt * 100) : null, du = t.ngayDa ? Math.round(o.thuc / t.ngayDa * t.soNgay) : 0, can = ngayCon && o.mt > o.thuc ? Math.round((o.mt - o.thuc) / ngayCon) : 0;
+      return `<div class="mk-card"><b>${l}</b><div class="kd-big">${kdTien(o.thuc) || 0}đ</div><div class="mk-n">Mục tiêu ${kdTien(o.mt) || '–'}đ · ${p != null ? p + '%' : '–'} · ${kdTien(o.don) || 0} đơn</div>${kdBar(p)}
+        <div class="mk-n" style="margin-top:4px">Dự kiến cả tháng: <b>${kdTien(du)}đ</b>${can ? ` · Cần <b>${kdTien(can)}đ/ngày</b> để đạt` : o.mt ? ' · <b style="color:#16A34A">đã đạt</b>' : ''}</div></div>`; }).join('');
+    const tong = KD_K.reduce((a, [k]) => a + ((t.kenh[k] || {}).thuc || 0), 0), mtT = KD_K.reduce((a, [k]) => a + ((t.kenh[k] || {}).mt || 0), 0);
+    const ngay = Object.keys(so.ngay).sort().slice(-14).reverse(), max = Math.max(1, ...ngay.map(d => KD_K.reduce((a, [k]) => a + (so.ngay[d][k] || 0), 0)));
+    const dang = r.ds.filter(p => ['Đang chạy', 'Đã kết thúc'].indexOf(p.hienThi) >= 0 || (p.hienThi === 'Đã duyệt'));
+    $('mk-nd').innerHTML = `<div class="mk-card"><div class="mk-row"><b style="font-size:16px">📈 Doanh số 4 kênh – tháng ${t.ym.slice(5)}/${t.ym.slice(0, 4)}</b><span class="mk-n" style="margin-left:auto">Số đến hết ${kdNgay(t.asOf)} · cập nhật ${gio(so.capNhat)}</span></div>
+        <div style="margin-top:6px"><b>${kdTien(tong)}đ</b> / ${kdTien(mtT)}đ (${mtT ? Math.round(tong / mtT * 100) : 0}%) – đã qua ${t.ngayDa}/${t.soNgay} ngày (${Math.round(t.ngayDa / t.soNgay * 100)}% thời gian)</div>${kdBar(mtT ? tong / mtT * 100 : 0)}
+        <p class="mk-n" style="margin:6px 0 0">Số lấy từ nhanh.vn (cùng số báo cáo kinh doanh, đã gồm VAT). CTV ở đây là CTV khác (không tính CTV Tuấn Anh).</p></div>
+      <div class="kd-kv">${the}</div>
+      ${dang.length ? `<div class="mk-card" style="margin-top:12px"><b>🎯 CTKM đang chạy</b>${dang.map(p => { const tt = kdThucTe(so, p.data.kenh, p.data.tu, p.data.den), mt = kdTongMt(p.data.mt), pt = tt && mt ? Math.round(tt.tong / mt * 100) : 0; return `<div style="margin-top:8px">#${p.id} ${esc(p.ten)} <span class="mk-n">${kdDt(p.data.tu)} → ${kdDt(p.data.den)}</span><br><b>${kdTien(tt ? tt.tong : 0) || 0}đ</b> / ${kdTien(mt)}đ (${pt}%)${tt ? "" : " <span class=\"mk-n\">– chưa đến ngày bắt đầu</span>"}${kdBar(pt)}</div>`; }).join('')}</div>` : ''}
+      <div class="mk-card" style="margin-top:12px"><b>14 ngày gần nhất</b><div class="mk-wrap"><table style="margin-top:6px"><tr><th>Ngày</th>${KD_K.map(([, l]) => `<th>${l}</th>`).join('')}<th>Tổng</th><th style="width:30%"></th></tr>
+        ${ngay.map(d => { const x = so.ngay[d], s = KD_K.reduce((a, [k]) => a + (x[k] || 0), 0); return `<tr><td>${d.slice(8)}/${d.slice(5, 7)}</td>${KD_K.map(([k]) => `<td>${kdTien(x[k]) || '–'}</td>`).join('')}<td><b>${kdTien(s) || 0}</b></td><td>${kdBar(s / max * 100, '#2563EB')}</td></tr>`; }).join('')}</table></div></div>`;
+  };
+
 })();
 
 ovInit(); renderOvBrand(); renderOver(); renderOverKho(); renderGrowth(); renderKho(); try { renderThTr(); } catch (e) { console.error('so sanh thang truoc', e); } renderKenh(); renderNv(); renderDon(); renderQc(); try { renderGg(); } catch (e) { console.error('google ads', e); } renderNam(); renderKt();
