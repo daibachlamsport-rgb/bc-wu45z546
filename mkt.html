@@ -1055,7 +1055,7 @@ a{color:#2563EB}
     /* ===== 12/12/2026 PHÒNG KINH DOANH (QT-16) – chèn vào trong mkt.js tại dấu KD (build-app.mjs) =====
      Phiếu đề xuất CTKM → Giám đốc chốt (24h) → Thông báo + Danh mục → Triển khai → Báo cáo kết quả (≤05 ngày). Số 4 kênh: Zalo, Facebook, Bán buôn, CTV.
      Không có giá vốn/lợi nhuận (máy chủ cũng chặn). */
-  const KD_K = [['zalo', 'Zalo'], ['facebook', 'Facebook'], ['buon', 'Bán buôn'], ['ctv', 'CTV']];
+  const KD_K = [['zalo', 'Zalo'], ['facebook', 'Facebook'], ['buon', 'Bán buôn'], ['ctv', 'CTV'], ['le', 'Bán lẻ (quầy An Khánh)']];
   const KD_TEN = Object.fromEntries(KD_K);
   const KD_LOAI = { thang: 'CTKM tháng', bosung: 'CTKM bổ sung' };
   const KD_MAU = { 'Nháp': 'n2', 'Chờ duyệt': 'w', 'Cần sửa': 'r', 'Không duyệt': 'r', 'Đã duyệt': 'b', 'Đang chạy': 'ok', 'Đã kết thúc': 'p', 'Đã báo cáo': 'ok' };
@@ -1110,7 +1110,7 @@ a{color:#2563EB}
     });
     const loc = S.kdLoc || 'dang', DS = r.ds.filter(p => loc === 'tat' ? true : loc === 'xong' ? ['Đã báo cáo', 'Không duyệt'].indexOf(p.status) >= 0 : ['Đã báo cáo', 'Không duyệt'].indexOf(p.status) < 0);
     $('mk-nd').innerHTML = `
-      <div class="mk-card"><div class="mk-row"><b style="font-size:16px">📝 Đề xuất chương trình khuyến mại</b><span class="mk-n">Zalo · Facebook · Bán buôn · CTV</span>
+      <div class="mk-card"><div class="mk-row"><b style="font-size:16px">📝 Đề xuất chương trình khuyến mại</b><span class="mk-n">Zalo · Facebook · Bán buôn · CTV · Bán lẻ</span>
         <span style="margin-left:auto" class="mk-row">${S.me.vai === 'kd' || ad ? `<button class="mk-btn p" data-a="kdMoi" data-l="thang">+ CTKM tháng</button><button class="mk-btn" data-a="kdMoi" data-l="bosung">+ CTKM bổ sung</button>` : ''}<button class="mk-btn" data-a="kdInTrang" data-id="0">🖨 In phiếu trắng</button></span></div>
         <p class="mk-n" style="margin:6px 0 0">CTKM tháng: gửi Giám đốc <b>ngày 27 hằng tháng</b> · CTKM bổ sung: gửi <b>trước 03 ngày</b> · Giám đốc trả lời trong <b>24h</b> · Chốt xong mới làm Thông báo + Danh mục · Báo cáo kết quả <b>≤ 05 ngày</b> sau khi kết thúc.</p></div>
       ${nhac.length ? `<div class="mk-card kd-nhac"><b>⏰ Việc cần làm</b><ul style="margin:6px 0 0;padding-left:18px">${nhac.map(x => '<li>' + x + '</li>').join('')}</ul></div>` : ''}
@@ -1239,7 +1239,7 @@ a{color:#2563EB}
   const kdTim = id => (S.kdDs || []).find(p => p.id === Number(id));
 
   Object.assign(ACT, {
-    kdMoi: b => { S.kdSua = { loai: b.dataset.l, data: { kenh: ['zalo', 'facebook', 'buon', 'ctv'] } }; kdVeForm(); window.scrollTo(0, 0); },
+    kdMoi: b => { S.kdSua = { loai: b.dataset.l, data: { kenh: ['zalo', 'facebook', 'buon', 'ctv', 'le'] } }; kdVeForm(); window.scrollTo(0, 0); },
     kdSua: b => { const p = kdTim(b.dataset.id); S.kdSua = { id: p.id, loai: p.loai, ten: p.ten, data: p.data, note: p.status === 'Cần sửa' ? p.note : '' }; kdVeForm(); window.scrollTo(0, 0); },
     kdNhan: b => { const p = kdTim(b.dataset.id); S.kdSua = { loai: p.loai, ten: p.ten + ' (bản sao)', data: Object.assign({}, p.data, { tu: '', den: '' }) }; kdVeForm(); window.scrollTo(0, 0); flash('Đã chép nội dung – nhớ sửa ngày giờ và mục tiêu', true); },
     kdHuy: () => { if (confirm('Đóng form? Phần chưa lưu sẽ mất.')) { S.kdSua = null; chuyenTab('kd'); } },
@@ -1310,7 +1310,7 @@ a{color:#2563EB}
     const o = (v, n) => trang ? kdDong(n || 2) : `<div class="bd">${esc(v) || '&nbsp;'}</div>`;
     const kq = p && p.decidedAt ? p.status : '';
     const body = `<section class="pg">${kdHd(trang ? '…… /ĐX-KM' : 'KM-' + p.id + '/ĐX-KM', trang ? '…… /…… /……' : (p.sentAt ? kdGioDu(p.sentAt) : 'chưa gửi'))}
-      <h1>PHIẾU ĐỀ XUẤT CHƯƠNG TRÌNH KHUYẾN MẠI</h1><div class="sub">Kênh Zalo · Facebook · Bán buôn · CTV</div>
+      <h1>PHIẾU ĐỀ XUẤT CHƯƠNG TRÌNH KHUYẾN MẠI</h1><div class="sub">Kênh Zalo · Facebook · Bán buôn · CTV · Bán lẻ</div>
       <div class="meta"><div>Loại: ${kdBx(!trang && p.loai === 'thang')} CTKM tháng (gửi ngày 27) &nbsp; ${kdBx(!trang && p.loai === 'bosung')} CTKM bổ sung (trước 03 ngày)</div><div>Người đề xuất: <b>${trang ? '……………………' : esc(tenCua(p.user))}</b></div>
         <div style="grid-column:1/3">Tên chương trình: <b>${trang ? '……………………………………………………………………' : esc(p.ten)}</b>${!trang && p.late ? ' <span class="tre">(gửi trễ hạn)</span>' : ''}</div></div>
       <div class="sec"><h2>1. LÝ DO</h2>${o(d.lyDo, 3)}</div>
@@ -1356,14 +1356,14 @@ a{color:#2563EB}
     if (!so) { $('mk-nd').innerHTML = '<div class="mk-card mk-n">Chưa có số liệu – máy anh cập nhật mỗi sáng sau báo cáo 07:25.</div>'; return; }
     const t = so.thang, ngayCon = Math.max(0, t.soNgay - t.ngayDa);
     const the = KD_K.map(([k, l]) => { const o = t.kenh[k] || {}, p = o.mt ? Math.round(o.thuc / o.mt * 100) : null, du = t.ngayDa ? Math.round(o.thuc / t.ngayDa * t.soNgay) : 0, can = ngayCon && o.mt > o.thuc ? Math.round((o.mt - o.thuc) / ngayCon) : 0;
-      return `<div class="mk-card"><b>${l}</b><div class="kd-big">${kdTien(o.thuc) || 0}đ</div><div class="mk-n">Mục tiêu ${kdTien(o.mt) || '–'}đ · ${p != null ? p + '%' : '–'} · ${kdTien(o.don) || 0} đơn</div>${kdBar(p)}
+      return `<div class="mk-card"><b>${l}</b><div class="kd-big">${kdTien(o.thuc) || 0}đ</div><div class="mk-n">Mục tiêu ${kdTien(o.mt) || '–'}đ · ${p != null ? p + '%' : '–'} · ${kdTien(o.don) || 0} đơn</div>${k === 'le' ? '<div class="mk-n">Quầy An Khánh (không gồm cửa hàng Đông Anh)</div>' : ''}${kdBar(p)}
         <div class="mk-n" style="margin-top:4px">Dự kiến cả tháng: <b>${kdTien(du)}đ</b>${can ? ` · Cần <b>${kdTien(can)}đ/ngày</b> để đạt` : o.mt ? ' · <b style="color:#16A34A">đã đạt</b>' : ''}</div></div>`; }).join('');
     const tong = KD_K.reduce((a, [k]) => a + ((t.kenh[k] || {}).thuc || 0), 0), mtT = KD_K.reduce((a, [k]) => a + ((t.kenh[k] || {}).mt || 0), 0);
     const ngay = Object.keys(so.ngay).sort().slice(-14).reverse(), max = Math.max(1, ...ngay.map(d => KD_K.reduce((a, [k]) => a + (so.ngay[d][k] || 0), 0)));
     const dang = r.ds.filter(p => ['Đang chạy', 'Đã kết thúc'].indexOf(p.hienThi) >= 0 || (p.hienThi === 'Đã duyệt'));
-    $('mk-nd').innerHTML = `<div class="mk-card"><div class="mk-row"><b style="font-size:16px">📈 Doanh số 4 kênh – tháng ${t.ym.slice(5)}/${t.ym.slice(0, 4)}</b><span class="mk-n" style="margin-left:auto">Số đến hết ${kdNgay(t.asOf)} · cập nhật ${gio(so.capNhat)}</span></div>
+    $('mk-nd').innerHTML = `<div class="mk-card"><div class="mk-row"><b style="font-size:16px">📈 Doanh số 5 kênh – tháng ${t.ym.slice(5)}/${t.ym.slice(0, 4)}</b><span class="mk-n" style="margin-left:auto">Số đến hết ${kdNgay(t.asOf)} · cập nhật ${gio(so.capNhat)}</span></div>
         <div style="margin-top:6px"><b>${kdTien(tong)}đ</b> / ${kdTien(mtT)}đ (${mtT ? Math.round(tong / mtT * 100) : 0}%) – đã qua ${t.ngayDa}/${t.soNgay} ngày (${Math.round(t.ngayDa / t.soNgay * 100)}% thời gian)</div>${kdBar(mtT ? tong / mtT * 100 : 0)}
-        <p class="mk-n" style="margin:6px 0 0">Số lấy từ nhanh.vn (cùng số báo cáo kinh doanh, đã gồm VAT). CTV ở đây là CTV khác (không tính CTV Tuấn Anh).</p></div>
+        <p class="mk-n" style="margin:6px 0 0">Các kênh của kho An Khánh – số lấy từ nhanh.vn (cùng số báo cáo kinh doanh, đã gồm VAT). CTV ở đây là CTV khác (không tính CTV Tuấn Anh). Bán lẻ = khách mua tại cửa hàng.</p></div>
       <div class="kd-kv">${the}</div>
       ${dang.length ? `<div class="mk-card" style="margin-top:12px"><b>🎯 CTKM đang chạy</b>${dang.map(p => { const tt = kdThucTe(so, p.data.kenh, p.data.tu, p.data.den), mt = kdTongMt(p.data.mt), pt = tt && mt ? Math.round(tt.tong / mt * 100) : 0; return `<div style="margin-top:8px">#${p.id} ${esc(p.ten)} <span class="mk-n">${kdDt(p.data.tu)} → ${kdDt(p.data.den)}</span><br><b>${kdTien(tt ? tt.tong : 0) || 0}đ</b> / ${kdTien(mt)}đ (${pt}%)${tt ? "" : " <span class=\"mk-n\">– chưa đến ngày bắt đầu</span>"}${kdBar(pt)}</div>`; }).join('')}</div>` : ''}
       <div class="mk-card" style="margin-top:12px"><b>14 ngày gần nhất</b><div class="mk-wrap"><table style="margin-top:6px"><tr><th>Ngày</th>${KD_K.map(([, l]) => `<th>${l}</th>`).join('')}<th>Tổng</th><th style="width:30%"></th></tr>
