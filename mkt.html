@@ -234,6 +234,18 @@ a{color:#2563EB}
     const t = nho('dbl-mkt-tok') || ss('dbl-mkt-tok');
     if (t) { S.tok = t; khoiDong(); } else veDangNhap();
   };
+  // 12/12/2026 anh: Phòng KD là tab riêng trong app (không nằm trong Phòng MKT) – 1 bộ đăng nhập, chuyển khung theo tab
+  const hashGoc = () => S.che === 'kd' ? 'pkd' : 'mkt';
+  const tabMacDinh = () => (S.che === 'kd' || (S.me && S.me.vai === 'kd')) ? 'kd' : 'tq';
+  window.mktChe = function (che, noi) {
+    if (!S.root) return;
+    if (noi && S.root.parentNode !== noi) noi.appendChild(S.root);
+    if (S.che === che) return; S.che = che;
+    if (!S.me) return;
+    const h = (location.hash.match(/#(?:mkt|pkd)\/(\w+)/) || [])[1];
+    const k = h && nhom().some(g => g[2].some(x => x[0] === h)) ? h : (S.nhomCuoi && S.nhomCuoi[che]) || tabMacDinh();
+    veKhung(); chuyenTab(k);
+  };
   function veDangNhap(loi) {
     clearInterval(S.hen);
     S.root.innerHTML = `<div class="mk-card mk-login"><h3>🔐 Đăng nhập – Phòng Marketing · Phòng Kinh doanh</h3>
@@ -248,7 +260,7 @@ a{color:#2563EB}
     S.root.innerHTML = '<div class="mk-load">Đang tải…</div>'; demNap();
     try { const r = await api('me'); S.me = r.me; S.nguoi = r.nguoi; S.homNay = r.homNay; } catch (e) { return; }
     if (S.me.must) return veDoiMk(true);
-    S.tab = (location.hash.match(/#mkt\/(\w+)/) || [])[1] || (S.me.vai === 'kd' ? 'kd' : 'tq'); if (S.me.vai === 'kd' && ['kd', 'kdso'].indexOf(S.tab) < 0) S.tab = 'kd'; veKhung(); chuyenTab(S.tab);
+    S.tab = (location.hash.match(/#(?:mkt|pkd)\/(\w+)/) || [])[1] || tabMacDinh(); if (!nhom().some(g => g[2].some(x => x[0] === S.tab))) S.tab = tabMacDinh(); veKhung(); chuyenTab(S.tab);
     clearInterval(S.hen); S.hen = setInterval(ping, 20000); ping();
   }
   function veDoiMk(batBuoc) {
@@ -265,14 +277,14 @@ a{color:#2563EB}
   function nhom() {
     const v = S.me.vai, ql = v === 'lead' || v === 'admin';
     const KDG = ['kdg', '💼 Kinh doanh', [['kd', 'Đề xuất CTKM'], ['kdso', 'Số liệu kênh']]];   // 12/12/2026 Phòng Kinh doanh (QT-16)
-    if (v === 'kd') return [KDG];
+    if (v === 'kd' || S.che === 'kd') return [KDG];
     return [
       ['tq', '📊 Tổng quan', [['tq', 'Tiến độ']]],
       ['nd', '🎬 Nội dung', [['quay', 'Lịch quay SP'], ['kenh', 'Phát triển kênh TikTok']]],
       ['ws', '🛒 Web & Sàn', ql ? [['san', 'Web & Sàn'], ['ton', 'Tồn & đẩy tồn'], ['web', 'Web & QC Google'], ['ai', '🤖 Trợ lý AI']] : [['san', 'Web & Sàn']]],
       ['dg', '🎯 Đánh giá', [['bc', 'Báo cáo tuần'], ['kpi', 'KPI']].concat(ql ? [['ngay', 'Công việc hằng ngày']] : [])],
       ['lp', '📅 Lịch & phiếu', [['lich', 'Lịch làm việc'], ['phieu', 'Phiếu yêu cầu']]]
-    ].concat([KDG]).concat(v === 'admin' ? [['tkn', '⚙️ Tài khoản', [['tk', 'Tài khoản']]]] : []);
+    ].concat(S.che === 'mkt' ? [] : [KDG]).concat(v === 'admin' ? [['tkn', '⚙️ Tài khoản', [['tk', 'Tài khoản']]]] : []);
   }
   const nhomCua = k => nhom().find(g => g[2].some(x => x[0] === k)) || nhom()[0];
   function veSub2(k) {
@@ -283,14 +295,15 @@ a{color:#2563EB}
   }
   function veKhung() {
     const m = S.me;
-    S.root.innerHTML = `<div class="mk-top"><h2>${m.vai === 'kd' ? '💼 Phòng Kinh doanh' : '📣 Phòng Marketing'}</h2><span style="position:relative"><button type="button" class="mk-me" data-a="avMenu" title="Ảnh đại diện"><span id="mk-hdr-av">${avHtml(m.user, 30)}</span><span>${esc(m.ten)}<small style="display:block;font-weight:400;color:var(--muted,#64748B)">${esc(VAI[m.vai])}</small></span></button><div class="mk-pan" id="mk-avm" style="display:none;left:0;right:auto;width:210px"><div data-a="avDoi" data-u="${esc(m.user)}">📷 Đổi ảnh đại diện</div>${m.av ? `<div data-a="avXoa" data-u="${esc(m.user)}">🗑 Xóa ảnh (dùng chữ cái)</div>` : ''}</div></span><input type="file" id="mk-avf" accept="image/jpeg,image/png,image/webp" style="display:none">
+    S.root.innerHTML = `<div class="mk-top"><h2>${m.vai === 'kd' || S.che === 'kd' ? '💼 Phòng Kinh doanh' : '📣 Phòng Marketing'}</h2><span style="position:relative"><button type="button" class="mk-me" data-a="avMenu" title="Ảnh đại diện"><span id="mk-hdr-av">${avHtml(m.user, 30)}</span><span>${esc(m.ten)}<small style="display:block;font-weight:400;color:var(--muted,#64748B)">${esc(VAI[m.vai])}</small></span></button><div class="mk-pan" id="mk-avm" style="display:none;left:0;right:auto;width:210px"><div data-a="avDoi" data-u="${esc(m.user)}">📷 Đổi ảnh đại diện</div>${m.av ? `<div data-a="avXoa" data-u="${esc(m.user)}">🗑 Xóa ảnh (dùng chữ cái)</div>` : ''}</div></span><input type="file" id="mk-avf" accept="image/jpeg,image/png,image/webp" style="display:none">
       <div class="r"><span class="mk-bell" style="position:relative"><button class="mk-btn mk-bell" data-a="bell">🔔<i id="mk-nb"></i></button><div class="mk-pan" style="display:none" id="mk-pan"></div></span>
       <button class="mk-btn" data-a="veDoiMk">🔑 Đổi mật khẩu</button><button class="mk-btn" data-a="dangXuat">Đăng xuất</button></div></div>
       <div class="mk-sub" id="mk-sub">${nhom().map(([g, l, sub]) => `<button data-a="tab" data-k="${S.nhomTab && S.nhomTab[g] && sub.some(x => x[0] === S.nhomTab[g]) ? S.nhomTab[g] : sub[0][0]}" data-g="${g}">${l}${sub.length === 1 ? `<span class="mk-bdg" id="mk-b-${sub[0][0]}"></span>` : `<span class="mk-bdg" id="mk-bg-${g}"></span>`}</button>`).join('')}</div><div class="mk-sub2" id="mk-sub2"></div><div id="mk-nd"></div>
- ${m.vai === 'kd' ? '' : `<button type="button" class="mk-cb" id="mk-cb" data-a="chatMo" title="Trao đổi phòng MKT">💬<i id="mk-cbn"></i></button>
+ ${m.vai === 'kd' || S.che === 'kd' ? '' : `<button type="button" class="mk-cb" id="mk-cb" data-a="chatMo" title="Trao đổi phòng MKT">💬<i id="mk-cbn"></i></button>
       <div class="mk-ct" id="mk-ct" data-a="chatMo" style="display:none"></div>
       <div class="mk-cw" id="mk-cw" style="display:none"></div>`}`;
-    S.chatMo = false; if (m.vai !== 'kd') setTimeout(chatDem, 0);
+    S.chatMo = false; if (m.vai !== 'kd' && S.che !== 'kd') setTimeout(chatDem, 0);
+    if (nhom().length === 1) $('mk-sub').style.display = 'none';
   }
   const $ = id => document.getElementById(id);
   function chuyenTab(k) {
@@ -316,7 +329,7 @@ a{color:#2563EB}
 
   /* ---------- hành động bấm ---------- */
   const ACT = {
-    tab: b => { S.tamHtml = ''; nho('dbl-mkt-last', b.dataset.k); history.replaceState(null, '', '#mkt/' + b.dataset.k); chuyenTab(b.dataset.k); },
+    tab: b => { S.tamHtml = ''; nho('dbl-mkt-last', b.dataset.k); history.replaceState(null, '', '#' + hashGoc() + '/' + b.dataset.k); (S.nhomCuoi = S.nhomCuoi || {})[S.che || 'x'] = b.dataset.k; chuyenTab(b.dataset.k); },
     eye: b => { const i = b.parentNode.querySelector('input'); const hien = i.type === 'password'; i.type = hien ? 'text' : 'password'; b.textContent = hien ? '🙈' : '👁'; b.classList.toggle('on', hien); },
     chepTam: async b => { try { await navigator.clipboard.writeText(b.dataset.pw); flash('Đã sao chép mật khẩu tạm', true); } catch (e) { const i = b.parentNode.querySelector('input'); i.type = 'text'; i.select(); flash('Chọn và sao chép thủ công (Ctrl+C)', true); } },
     avMenu: () => { const p = $('mk-avm'); p.style.display = p.style.display === 'none' ? '' : 'none'; },

@@ -555,6 +555,7 @@ body{padding-bottom:118px}}
     <div class="card wrap"><table id="cu-log"></table></div>
   </section>
   <section class="tab" id="t-ketoan"></section>
+  <section class="tab" id="t-pkd"></section>
   <section class="tab" id="t-mkt"></section>
 </main>
 
@@ -1950,20 +1951,22 @@ const GROUPS = {
   ss:   ['t-sosanh', 't-nam', 't-ls'],
   dh:   ['t-kt', 't-xuat', 't-capnhat'],
   ketoan: ['t-ketoan'],
+  pkd: ['t-pkd'],
   mkt: ['t-mkt']
 };
-const GROUP_NAV = [['over', '📊 Tổng quan'], ['kd', '🚀 Kinh doanh & Marketing'], ['vh', '📦 Vận hành & Kho'], ['ss', '⚖️ So sánh & Lịch sử'], ['dh', '⚙️ Đối soát & Hệ thống'], ['ketoan', '🧾 Kế toán'], ['mkt', '📣 Phòng MKT']];
+const GROUP_NAV = [['over', '📊 Tổng quan'], ['kd', '🚀 Kinh doanh & Marketing'], ['vh', '📦 Vận hành & Kho'], ['ss', '⚖️ So sánh & Lịch sử'], ['dh', '⚙️ Đối soát & Hệ thống'], ['ketoan', '🧾 Kế toán'], ['pkd', '💼 Phòng KD'], ['mkt', '📣 Phòng MKT']];
 const SUB_LABEL = {'t-over': 'Tổng quan', 't-thtr': 'So với tháng trước', 't-kenh': 'Doanh số kênh', 't-qc': 'Quảng cáo & ROAS', 't-nv': 'Doanh thu nhân viên', 't-ctkm': 'Tiến độ CTKM',
   't-dt': 'Nhập–xuất–tồn & dòng tiền', 't-sp': 'Top bán chạy & tồn lâu', 't-don': 'Đơn & biên bản', 't-kho': 'Kho',
-  't-sosanh': 'So sánh A vs B', 't-nam': 'Năm 2026', 't-ls': 'Lịch sử tháng', 't-kt': 'Kiểm tra số liệu', 't-xuat': 'Xuất & ghi chú', 't-capnhat': 'Cập nhật dữ liệu', 't-ketoan': 'Kế toán', 't-mkt': 'Phòng MKT'};
+  't-sosanh': 'So sánh A vs B', 't-nam': 'Năm 2026', 't-ls': 'Lịch sử tháng', 't-kt': 'Kiểm tra số liệu', 't-xuat': 'Xuất & ghi chú', 't-capnhat': 'Cập nhật dữ liệu', 't-ketoan': 'Kế toán', 't-pkd': 'Phòng KD', 't-mkt': 'Phòng MKT'};
 /* đường dẫn cũ (#kho, #sosanh, ...) vẫn mở đúng nhóm và cuộn tới mục */
-const ALIAS = {thtr: 'kd', kenh: 'kd', qc: 'kd', nv: 'kd', ctkm: 'kd', kho: 'vh', sp: 'vh', don: 'vh', dt: 'vh', sosanh: 'ss', nam: 'ss', ls: 'ss', kt: 'dh', xuat: 'dh', capnhat: 'dh', over: 'over', kd: 'kd', vh: 'vh', ss: 'ss', dh: 'dh', ketoan: 'ketoan', mkt: 'mkt'};
+const ALIAS = {thtr: 'kd', kenh: 'kd', qc: 'kd', nv: 'kd', ctkm: 'kd', kho: 'vh', sp: 'vh', don: 'vh', dt: 'vh', sosanh: 'ss', nam: 'ss', ls: 'ss', kt: 'dh', xuat: 'dh', capnhat: 'dh', over: 'over', kd: 'kd', vh: 'vh', ss: 'ss', dh: 'dh', ketoan: 'ketoan', pkd: 'pkd', mkt: 'mkt'};
 function markAlert(){
   const bad = (window.__ktFail || 0) > 0;
   document.querySelectorAll('nav button[data-t="dh"]').forEach(b => b.classList.toggle('alert', bad));
 }
 function show(raw){
-  if (/^mkt\//.test(raw || '')) raw = 'mkt';
+  if (/^mkt\//.test(raw || '')) raw = /^mkt\/kd/.test(raw) ? 'pkd' : 'mkt';
+  if (/^pkd\//.test(raw || '')) raw = 'pkd';
   let sec = null, id = ALIAS[raw] || 'over';
   if (raw && raw !== id) sec = 't-' + raw;
   if (raw === 'kho' || raw === 'nam') sec = 't-' + raw;
@@ -1975,7 +1978,8 @@ function show(raw){
   const flt = document.querySelector('.filter');
   if (flt) flt.style.display = id === 'over' ? '' : 'none';
   markAlert();
-  history.replaceState(null, '', '#' + (raw || id));
+  if ((id === 'mkt' || id === 'pkd') && window.mktChe) window.mktChe(id === 'pkd' ? 'kd' : 'mkt', document.getElementById('t-' + id));
+  if (!((id === 'mkt' || id === 'pkd') && /^(mkt|pkd)\//.test(location.hash.slice(1)))) history.replaceState(null, '', '#' + (raw || id));
   Object.values(charts).forEach(c => c.resize());
   if (sec && document.getElementById(sec)) setTimeout(() => document.getElementById(sec).scrollIntoView({block: 'start'}), 60);
   else window.scrollTo(0, 0);
@@ -2046,7 +2050,7 @@ function ganChuThich(){
 document.addEventListener('click', (e) => { const c = e.target.closest('.co-tip'); document.querySelectorAll('.co-tip.tip-mo').forEach((x) => { if (x !== c) x.classList.remove('tip-mo'); }); if (c) c.classList.toggle('tip-mo'); });
 // các ô được vẽ lại khi đổi bộ lọc -> gắn chú thích lại
 // 30/11/2026: bỏ qua thay đổi trong tab Phòng MKT (không có ô chú thích) để tab đó không bị quét lại cả trang mỗi lần vẽ
-let __tipH = null; new MutationObserver((ms) => { if (ms.every((m) => { const e = m.target.nodeType === 1 ? m.target : m.target.parentElement; return e && e.closest('#t-mkt'); })) return; clearTimeout(__tipH); __tipH = setTimeout(ganChuThich, 120); }).observe(document.querySelector('main'), {childList: true, subtree: true});
+let __tipH = null; new MutationObserver((ms) => { if (ms.every((m) => { const e = m.target.nodeType === 1 ? m.target : m.target.parentElement; return e && e.closest('#t-mkt,#t-pkd'); })) return; clearTimeout(__tipH); __tipH = setTimeout(ganChuThich, 120); }).observe(document.querySelector('main'), {childList: true, subtree: true});
 
 window.__CTKM__ = {"capNhat":"2026-12-04 15:21","tu":"2026-12-03","den":"2026-12-04","chuaBatDau":false,"plc":[{"ma":"P-AYAV001-1","ten":"Giày cầu lông Li-Ning","sl":3,"daBan":0},{"ma":"P-AYTV002-2","ten":"Giày cầu lông trẻ em Li-Ning","sl":1,"daBan":0},{"ma":"P-AYTV002-3","ten":"Giày cầu lông trẻ em Li-Ning","sl":2,"daBan":0},{"ma":"P-YSTU017-11V","ten":"Giày đá bóng Li-Ning","sl":1,"daBan":0},{"ma":"P-AYTT003-3","ten":"Giày cầu lông Li-Ning","sl":7,"daBan":0},{"ma":"P-AYTS016-6","ten":"Giày cầu lông Li-Ning","sl":11,"daBan":0},{"ma":"P-APTT001-5","ten":"Giày bóng bàn Li-Ning","sl":2,"daBan":0},{"ma":"P-APPU025-8","ten":"Giày bóng bàn Li-Ning","sl":1,"daBan":0},{"ma":"P-APPU023-9","ten":"Giày bóng bàn Li-Ning","sl":1,"daBan":0},{"ma":"P-AYTT003-2","ten":"Giày cầu lông Li-Ning","sl":1,"daBan":0},{"ma":"P-ATSSB64-1M","ten":"Áo thể thao Li-Ning, size M","sl":3,"daBan":0},{"ma":"P-AAYV141-1VL","ten":"Áo T-shirt nam Li-Ning, size L","sl":1,"daBan":0},{"ma":"P-AAYU159-1S","ten":"Áo T-shirt Li-Ning, size S","sl":1,"daBan":0},{"ma":"P-AAYV067-3VXS","ten":"Áo T-shirt Li-Ning, size XS","sl":1,"daBan":0},{"ma":"P-AAYV067-3VS","ten":"Áo T-shirt Li-Ning, size S","sl":1,"daBan":0},{"ma":"P-AAYV167-3VXS","ten":"Áo T-shirt unisex Li-Ning, size XS","sl":5,"daBan":0},{"ma":"P-AATU048-2VS","ten":"Bộ đồ bóng bàn Li-Ning, size S","sl":2,"daBan":0},{"ma":"P-AATV069-1V3XS","ten":"Bộ đồ bóng bàn Li-Ning, size 3XS","sl":1,"daBan":0},{"ma":"P-YATV013-1V140","ten":"Bộ đồ bóng đá Li-Ning, size 140","sl":1,"daBan":0},{"ma":"1041A481.403","ten":"Giày tennis ASICS","sl":23,"daBan":0},{"ma":"1041A555.100","ten":"Giày tennis ASICS","sl":15,"daBan":0},{"ma":"1041A532.401","ten":"Giày tennis ASICS","sl":21,"daBan":0},{"ma":"1041A492.300","ten":"Giày tennis ASICS","sl":11,"daBan":0},{"ma":"1041A538.100","ten":"Giày tennis ASICS","sl":1,"daBan":0},{"ma":"1041A485.404","ten":"Giày tennis ASICS","sl":22,"daBan":0},{"ma":"1041A481.104","ten":"Giày tennis ASICS","sl":11,"daBan":0},{"ma":"1041A526.020","ten":"Giày tennis ASICS","sl":1,"daBan":0}],"tongSl":151,"tongDaBan":0,"kenh":[{"ten":"Facebook","truoc15":37125895,"tuCT":0,"soNgay":1},{"ten":"Zalo","truoc15":45969991,"tuCT":5300926,"soNgay":1},{"ten":"liningvietnam.com.vn","truoc15":13975458,"tuCT":0,"soNgay":1},{"ten":"mixsport.vn","truoc15":30366668,"tuCT":0,"soNgay":1}],"soKenhDen":"2026-12-03"};
 /* ---------- TIẾN ĐỘ CTKM (02/12/2026, bản rút gọn): chỉ trong app của anh, không có ở mkt.html ---------- */
@@ -3441,6 +3445,18 @@ window.MKT_URL = "https://script.google.com/macros/s/AKfycbz3nygb0xU0mrrmRsp57zP
     const t = nho('dbl-mkt-tok') || ss('dbl-mkt-tok');
     if (t) { S.tok = t; khoiDong(); } else veDangNhap();
   };
+  // 12/12/2026 anh: Phòng KD là tab riêng trong app (không nằm trong Phòng MKT) – 1 bộ đăng nhập, chuyển khung theo tab
+  const hashGoc = () => S.che === 'kd' ? 'pkd' : 'mkt';
+  const tabMacDinh = () => (S.che === 'kd' || (S.me && S.me.vai === 'kd')) ? 'kd' : 'tq';
+  window.mktChe = function (che, noi) {
+    if (!S.root) return;
+    if (noi && S.root.parentNode !== noi) noi.appendChild(S.root);
+    if (S.che === che) return; S.che = che;
+    if (!S.me) return;
+    const h = (location.hash.match(/#(?:mkt|pkd)\/(\w+)/) || [])[1];
+    const k = h && nhom().some(g => g[2].some(x => x[0] === h)) ? h : (S.nhomCuoi && S.nhomCuoi[che]) || tabMacDinh();
+    veKhung(); chuyenTab(k);
+  };
   function veDangNhap(loi) {
     clearInterval(S.hen);
     S.root.innerHTML = `<div class="mk-card mk-login"><h3>🔐 Đăng nhập – Phòng Marketing · Phòng Kinh doanh</h3>
@@ -3455,7 +3471,7 @@ window.MKT_URL = "https://script.google.com/macros/s/AKfycbz3nygb0xU0mrrmRsp57zP
     S.root.innerHTML = '<div class="mk-load">Đang tải…</div>'; demNap();
     try { const r = await api('me'); S.me = r.me; S.nguoi = r.nguoi; S.homNay = r.homNay; } catch (e) { return; }
     if (S.me.must) return veDoiMk(true);
-    S.tab = (location.hash.match(/#mkt\/(\w+)/) || [])[1] || (S.me.vai === 'kd' ? 'kd' : 'tq'); if (S.me.vai === 'kd' && ['kd', 'kdso'].indexOf(S.tab) < 0) S.tab = 'kd'; veKhung(); chuyenTab(S.tab);
+    S.tab = (location.hash.match(/#(?:mkt|pkd)\/(\w+)/) || [])[1] || tabMacDinh(); if (!nhom().some(g => g[2].some(x => x[0] === S.tab))) S.tab = tabMacDinh(); veKhung(); chuyenTab(S.tab);
     clearInterval(S.hen); S.hen = setInterval(ping, 20000); ping();
   }
   function veDoiMk(batBuoc) {
@@ -3472,14 +3488,14 @@ window.MKT_URL = "https://script.google.com/macros/s/AKfycbz3nygb0xU0mrrmRsp57zP
   function nhom() {
     const v = S.me.vai, ql = v === 'lead' || v === 'admin';
     const KDG = ['kdg', '💼 Kinh doanh', [['kd', 'Đề xuất CTKM'], ['kdso', 'Số liệu kênh']]];   // 12/12/2026 Phòng Kinh doanh (QT-16)
-    if (v === 'kd') return [KDG];
+    if (v === 'kd' || S.che === 'kd') return [KDG];
     return [
       ['tq', '📊 Tổng quan', [['tq', 'Tiến độ']]],
       ['nd', '🎬 Nội dung', [['quay', 'Lịch quay SP'], ['kenh', 'Phát triển kênh TikTok']]],
       ['ws', '🛒 Web & Sàn', ql ? [['san', 'Web & Sàn'], ['ton', 'Tồn & đẩy tồn'], ['web', 'Web & QC Google'], ['ai', '🤖 Trợ lý AI']] : [['san', 'Web & Sàn']]],
       ['dg', '🎯 Đánh giá', [['bc', 'Báo cáo tuần'], ['kpi', 'KPI']].concat(ql ? [['ngay', 'Công việc hằng ngày']] : [])],
       ['lp', '📅 Lịch & phiếu', [['lich', 'Lịch làm việc'], ['phieu', 'Phiếu yêu cầu']]]
-    ].concat([KDG]).concat(v === 'admin' ? [['tkn', '⚙️ Tài khoản', [['tk', 'Tài khoản']]]] : []);
+    ].concat(S.che === 'mkt' ? [] : [KDG]).concat(v === 'admin' ? [['tkn', '⚙️ Tài khoản', [['tk', 'Tài khoản']]]] : []);
   }
   const nhomCua = k => nhom().find(g => g[2].some(x => x[0] === k)) || nhom()[0];
   function veSub2(k) {
@@ -3490,14 +3506,15 @@ window.MKT_URL = "https://script.google.com/macros/s/AKfycbz3nygb0xU0mrrmRsp57zP
   }
   function veKhung() {
     const m = S.me;
-    S.root.innerHTML = `<div class="mk-top"><h2>${m.vai === 'kd' ? '💼 Phòng Kinh doanh' : '📣 Phòng Marketing'}</h2><span style="position:relative"><button type="button" class="mk-me" data-a="avMenu" title="Ảnh đại diện"><span id="mk-hdr-av">${avHtml(m.user, 30)}</span><span>${esc(m.ten)}<small style="display:block;font-weight:400;color:var(--muted,#64748B)">${esc(VAI[m.vai])}</small></span></button><div class="mk-pan" id="mk-avm" style="display:none;left:0;right:auto;width:210px"><div data-a="avDoi" data-u="${esc(m.user)}">📷 Đổi ảnh đại diện</div>${m.av ? `<div data-a="avXoa" data-u="${esc(m.user)}">🗑 Xóa ảnh (dùng chữ cái)</div>` : ''}</div></span><input type="file" id="mk-avf" accept="image/jpeg,image/png,image/webp" style="display:none">
+    S.root.innerHTML = `<div class="mk-top"><h2>${m.vai === 'kd' || S.che === 'kd' ? '💼 Phòng Kinh doanh' : '📣 Phòng Marketing'}</h2><span style="position:relative"><button type="button" class="mk-me" data-a="avMenu" title="Ảnh đại diện"><span id="mk-hdr-av">${avHtml(m.user, 30)}</span><span>${esc(m.ten)}<small style="display:block;font-weight:400;color:var(--muted,#64748B)">${esc(VAI[m.vai])}</small></span></button><div class="mk-pan" id="mk-avm" style="display:none;left:0;right:auto;width:210px"><div data-a="avDoi" data-u="${esc(m.user)}">📷 Đổi ảnh đại diện</div>${m.av ? `<div data-a="avXoa" data-u="${esc(m.user)}">🗑 Xóa ảnh (dùng chữ cái)</div>` : ''}</div></span><input type="file" id="mk-avf" accept="image/jpeg,image/png,image/webp" style="display:none">
       <div class="r"><span class="mk-bell" style="position:relative"><button class="mk-btn mk-bell" data-a="bell">🔔<i id="mk-nb"></i></button><div class="mk-pan" style="display:none" id="mk-pan"></div></span>
       <button class="mk-btn" data-a="veDoiMk">🔑 Đổi mật khẩu</button><button class="mk-btn" data-a="dangXuat">Đăng xuất</button></div></div>
       <div class="mk-sub" id="mk-sub">${nhom().map(([g, l, sub]) => `<button data-a="tab" data-k="${S.nhomTab && S.nhomTab[g] && sub.some(x => x[0] === S.nhomTab[g]) ? S.nhomTab[g] : sub[0][0]}" data-g="${g}">${l}${sub.length === 1 ? `<span class="mk-bdg" id="mk-b-${sub[0][0]}"></span>` : `<span class="mk-bdg" id="mk-bg-${g}"></span>`}</button>`).join('')}</div><div class="mk-sub2" id="mk-sub2"></div><div id="mk-nd"></div>
- ${m.vai === 'kd' ? '' : `<button type="button" class="mk-cb" id="mk-cb" data-a="chatMo" title="Trao đổi phòng MKT">💬<i id="mk-cbn"></i></button>
+ ${m.vai === 'kd' || S.che === 'kd' ? '' : `<button type="button" class="mk-cb" id="mk-cb" data-a="chatMo" title="Trao đổi phòng MKT">💬<i id="mk-cbn"></i></button>
       <div class="mk-ct" id="mk-ct" data-a="chatMo" style="display:none"></div>
       <div class="mk-cw" id="mk-cw" style="display:none"></div>`}`;
-    S.chatMo = false; if (m.vai !== 'kd') setTimeout(chatDem, 0);
+    S.chatMo = false; if (m.vai !== 'kd' && S.che !== 'kd') setTimeout(chatDem, 0);
+    if (nhom().length === 1) $('mk-sub').style.display = 'none';
   }
   const $ = id => document.getElementById(id);
   function chuyenTab(k) {
@@ -3523,7 +3540,7 @@ window.MKT_URL = "https://script.google.com/macros/s/AKfycbz3nygb0xU0mrrmRsp57zP
 
   /* ---------- hành động bấm ---------- */
   const ACT = {
-    tab: b => { S.tamHtml = ''; nho('dbl-mkt-last', b.dataset.k); history.replaceState(null, '', '#mkt/' + b.dataset.k); chuyenTab(b.dataset.k); },
+    tab: b => { S.tamHtml = ''; nho('dbl-mkt-last', b.dataset.k); history.replaceState(null, '', '#' + hashGoc() + '/' + b.dataset.k); (S.nhomCuoi = S.nhomCuoi || {})[S.che || 'x'] = b.dataset.k; chuyenTab(b.dataset.k); },
     eye: b => { const i = b.parentNode.querySelector('input'); const hien = i.type === 'password'; i.type = hien ? 'text' : 'password'; b.textContent = hien ? '🙈' : '👁'; b.classList.toggle('on', hien); },
     chepTam: async b => { try { await navigator.clipboard.writeText(b.dataset.pw); flash('Đã sao chép mật khẩu tạm', true); } catch (e) { const i = b.parentNode.querySelector('input'); i.type = 'text'; i.select(); flash('Chọn và sao chép thủ công (Ctrl+C)', true); } },
     avMenu: () => { const p = $('mk-avm'); p.style.display = p.style.display === 'none' ? '' : 'none'; },
@@ -4808,7 +4825,7 @@ window.MKT_URL = "https://script.google.com/macros/s/AKfycbz3nygb0xU0mrrmRsp57zP
 })();
 
 ovInit(); renderOvBrand(); renderOver(); renderOverKho(); renderGrowth(); renderKho(); try { renderThTr(); } catch (e) { console.error('so sanh thang truoc', e); } renderKenh(); renderNv(); renderDon(); renderQc(); try { renderGg(); } catch (e) { console.error('google ads', e); } renderNam(); renderKt();
-renderLs(); renderSoSanh(); renderSanPham(); renderDongTien(); renderCu(); renderCtkm(); setupFilter(); applyFilter(); setupTheme(); navInit(); if (typeof ktInit === 'function') ktInit(); if (typeof mktInit === 'function') mktInit(document.getElementById('t-mkt'));
+renderLs(); renderSoSanh(); renderSanPham(); renderDongTien(); renderCu(); renderCtkm(); setupFilter(); applyFilter(); setupTheme(); navInit(); if (typeof ktInit === 'function') ktInit(); if (typeof mktInit === 'function') { const g = document.createElement('div'); document.getElementById('t-mkt').appendChild(g); mktInit(g); const h = location.hash.slice(1); if (/^pkd|^mkt\/kd/.test(h)) show(h); else window.mktChe('mkt', document.getElementById('t-mkt')); }
 show(location.hash.slice(1));
 })();
 </script>
