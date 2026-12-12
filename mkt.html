@@ -1113,12 +1113,23 @@ a{color:#2563EB}
       <div class="mk-card"><div class="mk-row"><b style="font-size:16px">📝 Đề xuất chương trình khuyến mại</b><span class="mk-n">Zalo · Facebook · Bán buôn · CTV · Bán lẻ</span>
         <span style="margin-left:auto" class="mk-row">${S.me.vai === 'kd' || ad ? `<button class="mk-btn p" data-a="kdMoi" data-l="thang">+ CTKM tháng</button><button class="mk-btn" data-a="kdMoi" data-l="bosung">+ CTKM bổ sung</button>` : ''}<button class="mk-btn" data-a="kdInTrang" data-id="0">🖨 In phiếu trắng</button></span></div>
         <p class="mk-n" style="margin:6px 0 0">CTKM tháng: gửi Giám đốc <b>ngày 27 hằng tháng</b> · CTKM bổ sung: gửi <b>trước 03 ngày</b> · Giám đốc trả lời trong <b>24h</b> · Chốt xong mới làm Thông báo + Danh mục · Báo cáo kết quả <b>≤ 05 ngày</b> sau khi kết thúc.</p></div>
+      ${kdCtkmAK(r.so, now)}
       ${nhac.length ? `<div class="mk-card kd-nhac"><b>⏰ Việc cần làm</b><ul style="margin:6px 0 0;padding-left:18px">${nhac.map(x => '<li>' + x + '</li>').join('')}</ul></div>` : ''}
       <div class="mk-sub2">${[['dang', 'Đang xử lý'], ['xong', 'Đã xong'], ['tat', 'Tất cả']].map(([k, l]) => `<button data-a="kdLoc" data-k="${k}"${k === loc ? ' class="on"' : ''}>${l}</button>`).join('')}</div>
       ${DS.length ? DS.map(kdThe).join('') : '<div class="mk-card mk-n">Chưa có phiếu nào. Bấm "+ CTKM tháng" để lập phiếu.</div>'}`;
     if (S.kdCuon) { const e = document.getElementById('kd-p-' + S.kdCuon); if (e) e.scrollIntoView({ block: 'start' }); S.kdCuon = null; }
   };
 
+  // 12/12 anh: CTKM đang áp dụng kho An Khánh – lấy từ tab Kế toán (máy anh đẩy lên mỗi sáng), chỉ xem
+  function kdCtkmAK(so, now) {
+    const C = so && so.ctkm; if (!C || !C.ds.length) return '';
+    const hom = now.slice(0, 10), kenhDat = t => KD_K.filter(([k, l]) => (k === 'le' ? /cửa hàng An Khánh/i : k === 'buon' ? /sỉ|buôn/i : new RegExp(l, 'i')).test(t) && !(k === 'buon' || k === 'ctv' ? new RegExp('không[^)]*' + (k === 'buon' ? 'sỉ' : 'CTV'), 'i').test(t) : false)).map(([, l]) => l);
+    const the = C.ds.map(c => { const dang = hom >= c.tu, con = Math.round((Date.parse(c.den) - Date.parse(hom)) / 864e5), kd = kenhDat(c.kenh);
+      return `<div style="border-top:1px solid var(--line,#E2E8F0);padding:8px 0"><b>${esc(c.id)} · ${esc(c.ten)}</b> <span class="mk-n">${esc(c.ma)}</span> ${dang ? chip(con === 0 ? 'Hôm nay ngày cuối' : 'Còn ' + con + ' ngày', con <= 3 ? 'w' : 'ok') : chip('Từ ' + kdNgay(c.tu), 'n2')} ${kd.length ? chip('Kênh của bạn: ' + kd.join(', '), 'b') : chip('Không phải kênh của bạn', 'n2')}
+        <div class="mk-n">${kdNgay(c.tu)} – ${kdNgay(c.den)} · ${esc(c.kenh)}</div><div style="font-size:13px;margin-top:2px">${esc(c.dieuKien)}</div></div>`; }).join('');
+    return `<div class="mk-card"><details${S.kdCtMo === false ? '' : ' open'}><summary style="cursor:pointer"><b>🎯 CTKM đang áp dụng – kho An Khánh</b> <span class="mk-n">(${C.ds.length} chương trình · nguồn: ${esc(C.nguon)})</span></summary>
+      ${the}${(C.vanBan || []).length ? `<div class="mk-n" style="border-top:1px solid var(--line,#E2E8F0);padding-top:6px">Văn bản: ${C.vanBan.map(v => '<b>' + esc(v.so) + '</b> – ' + esc(v.trangThai)).join(' · ')}</div>` : ''}</details></div>`;
+  }
   function kdThe(p) {
     const ad = S.me.vai === 'admin', minh = p.user === S.me.user || ad, mo = S.kdMo && S.kdMo[p.id], d = p.data, mt = kdTongMt(d.mt);
     const tt = kdThucTe(S.kdSoLieu, d.kenh, d.tu, d.den), pt = tt && mt ? Math.round(tt.tong / mt * 100) : null;
