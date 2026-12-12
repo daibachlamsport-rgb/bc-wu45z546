@@ -1293,7 +1293,7 @@ a{color:#2563EB}
     const kenh = n.kenh && n.kenh.length ? n.kenh : (d.kenh || []), th = n.th && n.th.length ? n.th : (d.nd && d.nd.length ? [] : d.thuongHieu || []);
     return `<div class="kd-nd" data-i="${i}" style="border:1.5px solid #2563EB;border-radius:10px;padding:8px 10px;margin:8px 0">
       <div class="mk-row"><b style="color:#2563EB">Nội dung ${i + 1}</b><input name="nd_ten" placeholder="Tên ngắn (vd: Giảm theo hóa đơn / Giá sỉ adidas)" value="${esc(n.ten || '')}" style="flex:1;min-width:200px">${i ? '<button type="button" class="mk-btn s" data-a="kdBoNd">✕ Bỏ</button>' : ''}</div>
-      <div class="kd-g">Kênh áp dụng nội dung này (bỏ tích kênh không áp dụng):</div><p class="mk-row kd-ndk">${kdChk('nd_kenh', KD_K, kenh)}</p>
+      <div class="kd-g">Kênh áp dụng <button type="button" class="mk-btn s" data-a="kdTatCa" data-n="nd_kenh">☑ Chọn tất cả</button></div><p class="mk-row kd-ndk">${kdChk('nd_kenh', KD_K, kenh)}</p>
       <div class="kd-g">Thương hiệu <button type="button" class="mk-btn s" data-a="kdTatCa" data-n="nd_th">☑ Chọn tất cả</button></div><p class="mk-row kd-ndt">${kdChk('nd_th', kdThDs().map(b => [b, b]), th)}</p>
       <div class="kd-g">Khách hàng</div><p class="mk-row">${kdChk('nd_kh', KD_KHACH, n.khach && n.khach.length ? n.khach : ['tatca'])}</p>
       <div class="kd-g">Hình thức + mức ưu đãi – vd: giảm 10% đơn từ 500.000đ, 15% từ 1.500.000đ; giá sỉ = giá NCC + 5%; mua 2 giảm thêm 5%…</div><textarea name="nd_ht">${esc(n.ht || '')}</textarea>
@@ -1310,13 +1310,12 @@ a{color:#2563EB}
       ${f.note ? `<div class="kd-box" style="border-left:4px solid #DC2626"><b>Giám đốc yêu cầu sửa:</b> ${esc(f.note)}</div>` : ''}
       <p class="mk-row"><label><input type="radio" name="loai" value="thang"${f.loai !== 'bosung' ? ' checked' : ''}> <b>CTKM tháng</b> <span class="mk-n">(gửi ngày 27)</span></label><label><input type="radio" name="loai" value="bosung"${f.loai === 'bosung' ? ' checked' : ''}> <b>CTKM bổ sung</b> <span class="mk-n">(gửi trước 03 ngày)</span></label></p>
       <p><input class="mk-w100" name="ten" placeholder="Tên chương trình (vd: CTKM tháng 01/2027 / CTKM adidas cuối năm 16/12–03/01)" value="${esc(f.ten || '')}" required></p>
-      <h4>1. Phạm vi áp dụng <span class="mk-n" style="font-weight:400">– kênh + thời gian; thương hiệu, khách hàng chọn trong từng nội dung ở mục 4</span></h4>
-      <div class="kd-g">Kênh <button type="button" class="mk-btn s" data-a="kdTatCa" data-n="kenh">☑ Chọn tất cả</button></div><p class="mk-row">${kdChk('kenh', KD_K, d.kenh)}<input name="kenhKhac" placeholder="Khác (ghi chú)" value="${esc(d.kenhKhac || '')}"></p>
+      <h4>1. Thời gian áp dụng <span class="mk-n" style="font-weight:400">– kênh, thương hiệu, khách hàng chọn trong từng nội dung ở mục 4</span></h4>
       <div class="kd-g">Thời gian</div><p class="mk-row">Từ <input type="datetime-local" name="tu" value="${esc(d.tu || '')}"> đến <input type="datetime-local" name="den" value="${esc(d.den || '')}"> <span class="mk-n" id="kd-songay"></span></p>
       <div class="kd-g" id="kd-han">Hạn: ${hanTxt}.</div>
       <div id="kd-trung"></div>
       <h4>2. Lý do</h4><div class="kd-g">Vì sao làm CTKM này? (vd: NCC adidas giảm giá đến 03/01; tồn NCC lớn; cạnh tranh; xả hàng chậm…)</div><textarea name="lyDo">${esc(d.lyDo || '')}</textarea>
-      <h4>3. Mục tiêu (tổng các kênh đã chọn)</h4>
+      <h4>3. Mục tiêu (tổng các kênh ở mục 4)</h4>
       <div class="mk-wrap"><table><tr><th>Doanh số (đ)</th><th>Số lượng SP</th><th>Số đơn</th></tr><tr><td><input class="kd-tien" name="mt_ds" inputmode="numeric" value="${kdTien(mt.ds)}"></td><td><input class="kd-tien" name="mt_sl" inputmode="numeric" value="${kdTien(mt.sl)}"></td><td><input class="kd-tien" name="mt_don" inputmode="numeric" value="${kdTien(mt.don)}"></td></tr></table></div>
       <div class="kd-box" id="kd-goiy" style="font-size:13px"></div>
       <p><input class="mk-w100" name="mtKhac" placeholder="Mục tiêu khác (không bắt buộc): khách mới, xả bao nhiêu tồn…" value="${esc(d.mtKhac || '')}"></p>
@@ -1344,14 +1343,12 @@ a{color:#2563EB}
   }
   function kdTinhForm() {
     const f = $('kd-form'); if (!f) return; const x = kdDocForm(), d = x.data;
-    // nội dung: chỉ cho tích kênh đã chọn ở phạm vi
-    f.querySelectorAll('[name=nd_kenh]').forEach(c => { const on = d.kenh.indexOf(c.value) >= 0; c.disabled = !on; if (!on) c.checked = false; c.parentNode.style.opacity = on ? 1 : .4; });
     const q = d.qua.reduce((a, r) => a + r.gt * (r.sl || 0), 0); $('kd-ns-qua').textContent = kdTien(q) || '0';
     const ns = d.nsGiam + q, mtDs = d.mt.tong.ds; $('kd-ns-tong').textContent = kdTien(ns) || '0'; $('kd-ns-pt').innerHTML = mtDs ? `= <b>${Math.round(ns / mtDs * 1000) / 10}%</b> mục tiêu doanh số` : 'nhập mục tiêu để tính %';
     const soNgay = d.tu && d.den && d.den > d.tu ? Math.max(1, Math.round((Date.parse(d.den + 'Z') - Date.parse(d.tu + 'Z')) / 864e5)) : 0;
     $('kd-songay').textContent = soNgay ? '(' + soNgay + ' ngày)' : '';
     const bq = d.kenh.length ? kdBinhQuan(d.kenh) : null, g = $('kd-goiy');
-    g.innerHTML = bq == null ? 'Chọn kênh + thời gian để xem doanh số bình thường của các kênh (gợi ý đặt mục tiêu).' : `💡 Doanh số bình quân 14 ngày gần nhất các kênh đã chọn: <b>${kdTien(Math.round(bq))}đ/ngày</b>${soNgay ? ` → không KM ước khoảng <b>${kdTien(Math.round(bq * soNgay))}đ</b> trong ${soNgay} ngày${mtDs ? ` · mục tiêu đang ${mtDs >= bq * soNgay ? 'cao hơn' : '<b style="color:#DC2626">THẤP hơn</b>'} mức bình thường <b>${Math.abs(Math.round((mtDs / (bq * soNgay) - 1) * 100))}%</b>` : ''}` : ''}`;
+    g.innerHTML = bq == null ? 'Chọn thời gian + kênh ở mục 4 để xem doanh số bình thường của các kênh (gợi ý đặt mục tiêu).' : `💡 Doanh số bình quân 14 ngày gần nhất các kênh đã chọn: <b>${kdTien(Math.round(bq))}đ/ngày</b>${soNgay ? ` → không KM ước khoảng <b>${kdTien(Math.round(bq * soNgay))}đ</b> trong ${soNgay} ngày${mtDs ? ` · mục tiêu đang ${mtDs >= bq * soNgay ? 'cao hơn' : '<b style="color:#DC2626">THẤP hơn</b>'} mức bình thường <b>${Math.abs(Math.round((mtDs / (bq * soNgay) - 1) * 100))}%</b>` : ''}` : ''}`;
     const loai = (f.querySelector('[name=loai]:checked') || {}).value, tu = f.tu.value, h = $('kd-han');
     if (tu && /T\d\d:\d\d/.test(tu)) { let han; if (loai === 'thang') { const y = +tu.slice(0, 4), m = +tu.slice(5, 7); han = new Date(Date.UTC(y, m - 2, 27)).toISOString().slice(0, 10) + 'T23:59'; } else { const dd = new Date(Date.parse(tu.slice(0, 10) + 'T00:00Z') - 3 * 864e5); han = dd.toISOString().slice(0, 10) + 'T' + tu.slice(11, 16); }
       const tre = kdVnNow() > han; h.innerHTML = `Hạn gửi Giám đốc: <b>${kdDt(han)}</b>${tre ? ' – <b style="color:#DC2626">đã quá hạn, phiếu sẽ ghi "gửi trễ"</b>' : ''}`; }
@@ -1364,7 +1361,7 @@ a{color:#2563EB}
     const nd = [...f.querySelectorAll('.kd-nd')].map(b => ({ ten: b.querySelector('[name=nd_ten]').value, kenh: ck('nd_kenh', b), th: ck('nd_th', b), khach: ck('nd_kh', b), qua: docQua(b), ht: b.querySelector('[name=nd_ht]').value, sp: b.querySelector('[name=nd_sp]').value })).filter(n => n.ten || n.ht || n.sp || n.qua.length);
     const qua = nd.flatMap((n, i) => n.qua.map(q => Object.assign({ nd: nd.length > 1 ? 'ND' + (i + 1) + (n.ten ? ' ' + n.ten : '') : '' }, q)));
     return { id: S.kdSua.id || null, ten: v('ten').trim(), loai: (f.querySelector('[name=loai]:checked') || {}).value || 'thang',
-      data: { kenh: ck('kenh'), kenhKhac: v('kenhKhac'), thuongHieu: [...new Set(nd.flatMap(n => n.th))], thKhac: '', khach: [...new Set(nd.flatMap(n => n.khach))], tu: v('tu').slice(0, 16), den: v('den').slice(0, 16),
+      data: { kenh: KD_K.map(k => k[0]).filter(k => ck('nd_kenh').indexOf(k) >= 0), kenhKhac: (S.kdSua.data || {}).kenhKhac || '', thuongHieu: [...new Set(nd.flatMap(n => n.th))], thKhac: '', khach: [...new Set(nd.flatMap(n => n.khach))], tu: v('tu').slice(0, 16), den: v('den').slice(0, 16),
         lyDo: v('lyDo'), mt: { tong: { ds: kdSo(v('mt_ds')), sl: kdSo(v('mt_sl')), don: kdSo(v('mt_don')) } }, mtKhac: v('mtKhac'), nd, qua,
         dk: v('dk'), congDon: (f.querySelector('[name=congDon]:checked') || {}).value || 'khong', congDonGhi: v('congDonGhi'), nsGiam: kdSo(v('nsGiam')), ctC: v('ctC'),
         ctA: nd.map(n => n.ht).join('\n'), ctB: nd.map(n => n.sp).filter(Boolean).join('\n') } };
