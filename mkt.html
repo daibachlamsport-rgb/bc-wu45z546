@@ -1244,8 +1244,7 @@ a{color:#2563EB}
       ${(d.qua || []).length ? `<b style="color:#B8680A">🎁 Quà tặng</b><div class="mk-wrap"><table><tr>${d.qua.some(q => q.nd) ? '<th>Nội dung</th>' : ''}<th>Điều kiện</th><th>Mã hàng áp dụng</th><th>Quà</th><th>Giá trị/quà</th><th>SL</th></tr>${d.qua.map(q => `<tr>${d.qua.some(x => x.nd) ? '<td>' + esc(q.nd || '') + '</td>' : ''}<td>${esc(q.dk)}</td><td>${esc(q.ma)}</td><td>${esc(q.qua)}</td><td>${kdTien(q.gt)}</td><td>${kdTien(q.sl)}</td></tr>`).join('')}</table></div>` : ''}
       <b>5. Điều kiện:</b> ${esc(d.dk || '–')} · <b>Cộng dồn CTKM khác:</b> ${d.congDon === 'co' ? 'Được cộng dồn' : d.congDon === 'ghi' ? 'Một phần – ' + esc(d.congDonGhi) : 'Không cộng dồn'}
       <br><b>6. Ngân sách KM dự kiến:</b> ${kdTien(ns) || 0}đ <span class="mk-n">(giảm giá ${kdTien(d.nsGiam) || 0}đ + quà ${kdTien(quaT) || 0}đ${mt.ds ? ' = ' + Math.round(ns / mt.ds * 1000) / 10 + '% mục tiêu DS' : ''})</span>
-      <br><b>7. Truyền thông:</b> ${esc(d.ctC || '–')}
-      <br><b>📋 8. Danh mục hàng đề xuất giảm giá:</b> ${p.dmLink ? `<a href="${esc(p.dmLink)}" target="_blank" rel="noopener"><b>${esc(p.dmTen || 'Mở danh mục')}</b></a>` : '<span class="mk-n">chưa tải lên</span>'}
+      <br><b>📋 7. Danh mục hàng đề xuất giảm giá:</b> ${p.dmLink ? `<a href="${esc(p.dmLink)}" target="_blank" rel="noopener"><b>${esc(p.dmTen || 'Mở danh mục')}</b></a>` : '<span class="mk-n">chưa tải lên</span>'}
       ${p.note ? `<div class="kd-box"><b>Ý kiến Giám đốc:</b> ${esc(p.note)}</div>` : ''}</div>`;
     // Giám đốc chốt
     if (ad && p.status === 'Chờ duyệt') {
@@ -1326,8 +1325,7 @@ a{color:#2563EB}
       <div class="kd-g">Cộng dồn với CTKM khác đang chạy?</div><p class="mk-row">${[['khong', 'Không cộng dồn (chỉ hưởng 1 ưu đãi cao nhất)'], ['co', 'Được cộng dồn'], ['ghi', 'Cộng dồn một phần (ghi rõ)']].map(([k, l]) => `<label><input type="radio" name="congDon" value="${k}"${(d.congDon || 'khong') === k ? ' checked' : ''}> ${l}</label>`).join('')}<input name="congDonGhi" placeholder="Ghi rõ (nếu chọn một phần)" value="${esc(d.congDonGhi || '')}" style="flex:1;min-width:180px"></p>
       <h4>6. Ngân sách khuyến mại dự kiến</h4>
       <p class="mk-row">Tiền giảm giá dự kiến <input class="kd-tien" name="nsGiam" inputmode="numeric" value="${kdTien(d.nsGiam)}" style="width:150px">đ <span class="mk-n">+ quà tặng <b id="kd-ns-qua">0</b>đ = <b id="kd-ns-tong">0</b>đ · <span id="kd-ns-pt"></span></span></p>
-      <h4>7. Truyền thông</h4><div class="kd-g">Gửi tin Zalo khách cũ, đăng FB, báo giá cho đại lý, gửi CTV…</div><textarea name="ctC">${esc(d.ctC || '')}</textarea>
-      <h4>8. Danh mục hàng đề xuất giảm giá <span class="mk-n" style="font-weight:400">(Excel/PDF – Giám đốc xem cùng phiếu)</span></h4>
+      <h4>7. Danh mục hàng đề xuất giảm giá <span class="mk-n" style="font-weight:400">(Excel/PDF – Giám đốc xem cùng phiếu)</span></h4>
       ${S.kdSua.dmLink ? `<p>Đã có: <a href="${esc(S.kdSua.dmLink)}" target="_blank" rel="noopener">${esc(S.kdSua.dmTen || 'Danh mục')}</a> <span class="mk-n">– chọn file mới để thay</span></p>` : ''}
       <p class="mk-row"><input type="file" name="dmf" accept=".xlsx,.xls,.csv,.pdf"><span class="mk-n">hoặc link:</span><input name="dmLinkF" placeholder="https://… (Google Sheet/Drive)" style="flex:1;min-width:200px" value="${S.kdSua.dmTen === 'Link danh mục' ? esc(S.kdSua.dmLink) : ''}"></p>
       <p class="mk-n">Nguyên tắc: giá bán ngoài sàn không thấp hơn giá NCC đang bán; chưa được Giám đốc chốt thì không làm Thông báo, không áp dụng cho khách.</p>
@@ -1363,7 +1361,7 @@ a{color:#2563EB}
     return { id: S.kdSua.id || null, ten: v('ten').trim(), loai: (f.querySelector('[name=loai]:checked') || {}).value || 'thang',
       data: { kenh: KD_K.map(k => k[0]).filter(k => ck('nd_kenh').indexOf(k) >= 0), kenhKhac: (S.kdSua.data || {}).kenhKhac || '', thuongHieu: [...new Set(nd.flatMap(n => n.th))], thKhac: '', khach: [...new Set(nd.flatMap(n => n.khach))], tu: v('tu').slice(0, 16), den: v('den').slice(0, 16),
         lyDo: v('lyDo'), mt: { tong: { ds: kdSo(v('mt_ds')), sl: kdSo(v('mt_sl')), don: kdSo(v('mt_don')) } }, mtKhac: v('mtKhac'), nd, qua,
-        dk: v('dk'), congDon: (f.querySelector('[name=congDon]:checked') || {}).value || 'khong', congDonGhi: v('congDonGhi'), nsGiam: kdSo(v('nsGiam')), ctC: v('ctC'),
+        dk: v('dk'), congDon: (f.querySelector('[name=congDon]:checked') || {}).value || 'khong', congDonGhi: v('congDonGhi'), nsGiam: kdSo(v('nsGiam')), ctC: (S.kdSua.data || {}).ctC || '',
         ctA: nd.map(n => n.ht).join('\n'), ctB: nd.map(n => n.sp).filter(Boolean).join('\n') } };
   }
   async function kdLuuForm(gui) {
@@ -1474,10 +1472,9 @@ a{color:#2563EB}
         ${(trang ? [{}, {}, {}] : (d.nd && d.nd.length ? d.nd : [{ ht: d.ctA, sp: d.ctB }])).map((n, i) => `<tr><td>${i + 1}</td><td>${trang ? '' : (n.kenh && n.kenh.length ? n.kenh : d.kenh || []).map(k => KD_TEN[k]).join(', ')}</td><td>${trang ? '' : esc((n.th && n.th.length ? n.th : d.thuongHieu || []).join(', '))}</td><td style="white-space:pre-wrap">${trang ? '<br><br>' : (n.ten ? '<b>' + esc(n.ten) + ':</b> ' : '') + esc(n.ht || '')}</td><td>${trang ? '' : esc(n.sp || '')}</td></tr>`).join('')}</table></div>
       <div class="sec q"><h2>🎁 QUÀ TẶNG (nếu có, theo từng nội dung)</h2><table><tr><th>Điều kiện</th><th>Mã hàng áp dụng</th><th>Quà (tên + mã)</th><th>Giá trị/quà</th><th>SL</th></tr>
         ${(trang || !qua.length ? [{}, {}] : qua).map(q => `<tr><td>${q.nd ? '<b>' + esc(q.nd) + ':</b> ' : ''}${esc(q.dk || '')}&nbsp;</td><td>${esc(q.ma || '')}</td><td>${esc(q.qua || '')}</td><td class="c">${kdTien(q.gt)}</td><td class="c">${kdTien(q.sl)}</td></tr>`).join('')}</table></div>
-      <div class="sec"><h2>5. ĐIỀU KIỆN · 6. NGÂN SÁCH · 7. TRUYỀN THÔNG · 8. DANH MỤC</h2><div class="bd"><b>Điều kiện:</b> ${trang ? '……………………………………………………………' : esc(d.dk || '–')}
+      <div class="sec"><h2>5. ĐIỀU KIỆN · 6. NGÂN SÁCH · 7. DANH MỤC</h2><div class="bd"><b>Điều kiện:</b> ${trang ? '……………………………………………………………' : esc(d.dk || '–')}
         <br><b>Cộng dồn CTKM khác:</b> ${kdBx(!trang && (d.congDon || 'khong') === 'khong')} Không &nbsp; ${kdBx(!trang && d.congDon === 'co')} Có &nbsp; ${kdBx(!trang && d.congDon === 'ghi')} Một phần ${!trang && d.congDonGhi ? ': ' + esc(d.congDonGhi) : ''}
         <br><b>Ngân sách KM dự kiến:</b> ${trang ? 'giảm giá …………… đ + quà …………… đ' : `giảm giá ${kdTien(d.nsGiam) || 0}đ + quà ${kdTien(qua.reduce((a, q) => a + (q.gt || 0) * (q.sl || 0), 0)) || 0}đ = <b>${kdTien((d.nsGiam || 0) + qua.reduce((a, q) => a + (q.gt || 0) * (q.sl || 0), 0)) || 0}đ</b>`}
-        <br><b>Truyền thông:</b> ${trang ? '……………………………………………………………' : esc(d.ctC || '–')}
         <br><b>Danh mục hàng đề xuất giảm giá:</b> ${trang ? kdBx(false) + 'có file đính kèm' : p.dmLink ? esc(p.dmTen || '') + ' – ' + esc(p.dmLink) : 'chưa có'}</div></div>
       <div class="sign"><div class="sg"><h3>NGƯỜI ĐỀ XUẤT</h3>(ký, ghi rõ họ tên)<br><br><br><br><b>${trang ? '' : esc(tenCua(p.user))}</b></div>
         <div class="sg"><h3>Ý KIẾN GIÁM ĐỐC <span style="font-weight:400;color:#111">(trả lời trong 24h)</span></h3>${kdBx(kq === 'Đã duyệt' || kq === 'Đang chạy' || kq === 'Đã báo cáo')} Đồng ý &nbsp; ${kdBx(kq === 'Cần sửa')} Sửa lại &nbsp; ${kdBx(kq === 'Không duyệt')} Không duyệt
