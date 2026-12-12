@@ -1227,8 +1227,8 @@ a{color:#2563EB}
       ${['Nháp', 'Cần sửa', 'Chờ duyệt', 'Đã duyệt'].indexOf(p.status) >= 0 ? kdTrungHtml(kdTrung(p, p.id)) : ''}
       <br><b>2. Lý do</b><div class="kd-box">${esc(d.lyDo) || '–'}</div>
       <b>3. Mục tiêu:</b> doanh số <b>${kdTien(mt.ds) || '–'}đ</b> · ${kdTien(mt.sl) || '–'} SP · ${kdTien(mt.don) || '–'} đơn${tt ? ` · <span class="mk-n">thực tế hệ thống: <b>${kdTien(tt.tong)}đ</b></span>` : ''}${d.mtKhac ? `<div class="mk-n">Mục tiêu khác: ${esc(d.mtKhac)}</div>` : ''}
-      <br><b>4. Nội dung khuyến mại</b><div class="mk-wrap"><table><tr><th>#</th><th>Nội dung</th><th>Kênh</th><th>Thương hiệu</th><th>Hình thức + mức ưu đãi</th><th>Hàng áp dụng / loại trừ</th></tr>${nd.map((n, i) => `<tr><td>${i + 1}</td><td>${esc(n.ten || '')}</td><td>${(n.kenh && n.kenh.length ? n.kenh : d.kenh || []).map(k => KD_TEN[k]).join(', ')}</td><td>${esc((n.th && n.th.length ? n.th : d.thuongHieu || []).join(', '))}</td><td style="white-space:pre-wrap">${esc(n.ht || '')}</td><td>${esc(n.sp || '')}</td></tr>`).join('')}</table></div>
-      ${(d.qua || []).length ? `<b style="color:#B8680A">🎁 Quà tặng</b><div class="mk-wrap"><table><tr><th>Điều kiện</th><th>Mã hàng áp dụng</th><th>Quà</th><th>Giá trị/quà</th><th>SL</th></tr>${d.qua.map(q => `<tr><td>${esc(q.dk)}</td><td>${esc(q.ma)}</td><td>${esc(q.qua)}</td><td>${kdTien(q.gt)}</td><td>${kdTien(q.sl)}</td></tr>`).join('')}</table></div>` : ''}
+      <br><b>4. Nội dung khuyến mại</b><div class="mk-wrap"><table><tr><th>#</th><th>Nội dung</th><th>Kênh</th><th>Thương hiệu</th><th>Khách</th><th>Hình thức + mức ưu đãi</th><th>Hàng áp dụng / loại trừ</th></tr>${nd.map((n, i) => `<tr><td>${i + 1}</td><td>${esc(n.ten || '')}</td><td>${(n.kenh && n.kenh.length ? n.kenh : d.kenh || []).map(k => KD_TEN[k]).join(', ')}</td><td>${esc((n.th && n.th.length ? n.th : d.thuongHieu || []).join(', '))}</td><td>${esc((n.khach || []).map(k => (KD_KHACH.find(x => x[0] === k) || [k, k])[1]).join(', ') || '–')}</td><td style="white-space:pre-wrap">${esc(n.ht || '')}</td><td>${esc(n.sp || '')}</td></tr>`).join('')}</table></div>
+      ${(d.qua || []).length ? `<b style="color:#B8680A">🎁 Quà tặng</b><div class="mk-wrap"><table><tr>${d.qua.some(q => q.nd) ? '<th>Nội dung</th>' : ''}<th>Điều kiện</th><th>Mã hàng áp dụng</th><th>Quà</th><th>Giá trị/quà</th><th>SL</th></tr>${d.qua.map(q => `<tr>${d.qua.some(x => x.nd) ? '<td>' + esc(q.nd || '') + '</td>' : ''}<td>${esc(q.dk)}</td><td>${esc(q.ma)}</td><td>${esc(q.qua)}</td><td>${kdTien(q.gt)}</td><td>${kdTien(q.sl)}</td></tr>`).join('')}</table></div>` : ''}
       <b>5. Điều kiện:</b> ${esc(d.dk || '–')} · <b>Cộng dồn CTKM khác:</b> ${d.congDon === 'co' ? 'Được cộng dồn' : d.congDon === 'ghi' ? 'Một phần – ' + esc(d.congDonGhi) : 'Không cộng dồn'}
       <br><b>6. Ngân sách KM dự kiến:</b> ${kdTien(ns) || 0}đ <span class="mk-n">(giảm giá ${kdTien(d.nsGiam) || 0}đ + quà ${kdTien(quaT) || 0}đ${mt.ds ? ' = ' + Math.round(ns / mt.ds * 1000) / 10 + '% mục tiêu DS' : ''})</span>
       <br><b>7. Truyền thông:</b> ${esc(d.ctC || '–')}
@@ -1277,27 +1277,28 @@ a{color:#2563EB}
   const KD_KHACH = [['tatca', 'Tất cả khách của kênh áp dụng'], ['moi', 'Khách mới'], ['cu', 'Khách cũ (đã mua)'], ['si', 'Đại lý / khách sỉ'], ['ctv', 'Cộng tác viên']];
   const kdChk = (name, list, chon, cls) => list.map(([k, l]) => `<label${cls ? ` class="${cls}"` : ''}><input type="checkbox" name="${name}" value="${esc(k)}"${(chon || []).indexOf(k) >= 0 ? ' checked' : ''}> ${esc(l)}</label>`).join('');
   function kdNdForm(n, i, d) {
-    const kenh = n.kenh && n.kenh.length ? n.kenh : (d.kenh || []), th = n.th && n.th.length ? n.th : (d.thuongHieu || []);
+    const kenh = n.kenh && n.kenh.length ? n.kenh : (d.kenh || []), th = n.th && n.th.length ? n.th : (d.nd && d.nd.length ? [] : d.thuongHieu || []);
     return `<div class="kd-nd" data-i="${i}" style="border:1.5px solid #2563EB;border-radius:10px;padding:8px 10px;margin:8px 0">
       <div class="mk-row"><b style="color:#2563EB">Nội dung ${i + 1}</b><input name="nd_ten" placeholder="Tên ngắn (vd: Giảm theo hóa đơn / Giá sỉ adidas)" value="${esc(n.ten || '')}" style="flex:1;min-width:200px">${i ? '<button type="button" class="mk-btn s" data-a="kdBoNd">✕ Bỏ</button>' : ''}</div>
       <div class="kd-g">Kênh áp dụng nội dung này (bỏ tích kênh không áp dụng):</div><p class="mk-row kd-ndk">${kdChk('nd_kenh', KD_K, kenh)}</p>
-      <div class="kd-g">Thương hiệu:</div><p class="mk-row kd-ndt">${kdChk('nd_th', kdThDs().map(b => [b, b]), th)}</p>
+      <div class="kd-g">Thương hiệu <button type="button" class="mk-btn s" data-a="kdTatCa" data-n="nd_th">☑ Chọn tất cả</button></div><p class="mk-row kd-ndt">${kdChk('nd_th', kdThDs().map(b => [b, b]), th)}</p>
+      <div class="kd-g">Khách hàng</div><p class="mk-row">${kdChk('nd_kh', KD_KHACH, n.khach && n.khach.length ? n.khach : ['tatca'])}</p>
       <div class="kd-g">Hình thức + mức ưu đãi – vd: giảm 10% đơn từ 500.000đ, 15% từ 1.500.000đ; giá sỉ = giá NCC + 5%; mua 2 giảm thêm 5%…</div><textarea name="nd_ht">${esc(n.ht || '')}</textarea>
-      <div class="kd-g">Hàng áp dụng / loại trừ – vd: toàn bộ giày adidas theo danh mục; trừ hàng PLC, thanh lý</div><input class="mk-w100" name="nd_sp" value="${esc(n.sp || '')}"></div>`;
+      <div class="kd-g">Hàng áp dụng / loại trừ – vd: toàn bộ giày adidas theo danh mục; trừ hàng PLC, thanh lý</div><input class="mk-w100" name="nd_sp" value="${esc(n.sp || '')}">
+      <div class="kd-qua" style="margin-top:10px;padding:6px 10px"><div class="kd-g" style="color:#B8680A;font-weight:600;margin-top:2px">🎁 Quà tặng của nội dung này (nếu có) – ghi rõ điều kiện, mã hàng, quà, giá trị</div><div class="mk-wrap"><table class="kd-qt"><tr><th>Điều kiện</th><th>Mã hàng áp dụng</th><th>Quà (tên + mã)</th><th>Giá trị/quà (đ)</th><th>SL</th><th></th></tr>${(n.qua || []).map(kdDongQua).join('')}</table></div>
+        <p class="mk-row" style="margin:4px 0 0"><button type="button" class="mk-btn s" data-a="kdThemQua">+ Thêm quà</button></p></div></div>`;
   }
   function kdVeForm() {
-    const f = S.kdSua, d = f.data || {}, mt = kdMtTong(d.mt), qua = (d.qua && d.qua.length ? d.qua : [{}]);
-    const nd = d.nd && d.nd.length ? d.nd : [{ ht: d.ctA || '', sp: d.ctB || '' }];
+    const f = S.kdSua, d = f.data || {}, mt = kdMtTong(d.mt);
+    const nd = d.nd && d.nd.length ? d.nd.map((n, i) => (n.qua ? n : Object.assign({}, n, { qua: i ? [] : (d.qua || []) }))) : [{ ht: d.ctA || '', sp: d.ctB || '', qua: d.qua || [] }];
     const hanTxt = f.loai === 'thang' ? 'gửi Giám đốc ngày 27 tháng trước' : 'gửi trước giờ bắt đầu ít nhất 03 ngày';
     $('mk-nd').innerHTML = `<form class="mk-card kd-f" data-f="kdPhieu" id="kd-form">
       <div class="mk-row"><b style="font-size:17px">${f.id ? '✏️ Sửa phiếu #' + f.id : '📝 Phiếu đề xuất CTKM mới'}</b><span style="margin-left:auto" class="mk-row"><button type="button" class="mk-btn s" data-a="kdHuy">✕ Đóng</button></span></div>
       ${f.note ? `<div class="kd-box" style="border-left:4px solid #DC2626"><b>Giám đốc yêu cầu sửa:</b> ${esc(f.note)}</div>` : ''}
       <p class="mk-row"><label><input type="radio" name="loai" value="thang"${f.loai !== 'bosung' ? ' checked' : ''}> <b>CTKM tháng</b> <span class="mk-n">(gửi ngày 27)</span></label><label><input type="radio" name="loai" value="bosung"${f.loai === 'bosung' ? ' checked' : ''}> <b>CTKM bổ sung</b> <span class="mk-n">(gửi trước 03 ngày)</span></label></p>
       <p><input class="mk-w100" name="ten" placeholder="Tên chương trình (vd: CTKM tháng 01/2027 / CTKM adidas cuối năm 16/12–03/01)" value="${esc(f.ten || '')}" required></p>
-      <h4>1. Phạm vi áp dụng</h4>
+      <h4>1. Phạm vi áp dụng <span class="mk-n" style="font-weight:400">– kênh + thời gian; thương hiệu, khách hàng chọn trong từng nội dung ở mục 4</span></h4>
       <div class="kd-g">Kênh <button type="button" class="mk-btn s" data-a="kdTatCa" data-n="kenh">☑ Chọn tất cả</button></div><p class="mk-row">${kdChk('kenh', KD_K, d.kenh)}<input name="kenhKhac" placeholder="Khác (ghi chú)" value="${esc(d.kenhKhac || '')}"></p>
-      <div class="kd-g">Thương hiệu <button type="button" class="mk-btn s" data-a="kdTatCa" data-n="th">☑ Chọn tất cả</button></div><p class="mk-row">${kdChk('th', kdThDs().map(b => [b, b]), d.thuongHieu)}<input name="thKhac" placeholder="Thương hiệu khác / loại trừ" value="${esc(d.thKhac || '')}"></p>
-      <div class="kd-g">Khách hàng</div><p class="mk-row">${kdChk('kh', KD_KHACH, d.khach && d.khach.length ? d.khach : ['tatca'])}</p>
       <div class="kd-g">Thời gian</div><p class="mk-row">Từ <input type="datetime-local" name="tu" value="${esc(d.tu || '')}"> đến <input type="datetime-local" name="den" value="${esc(d.den || '')}"> <span class="mk-n" id="kd-songay"></span></p>
       <div class="kd-g" id="kd-han">Hạn: ${hanTxt}.</div>
       <div id="kd-trung"></div>
@@ -1308,8 +1309,6 @@ a{color:#2563EB}
       <p><input class="mk-w100" name="mtKhac" placeholder="Mục tiêu khác (không bắt buộc): khách mới, xả bao nhiêu tồn…" value="${esc(d.mtKhac || '')}"></p>
       <h4>4. Nội dung khuyến mại <span class="mk-n" style="font-weight:400">– kênh nào ưu đãi khác nhau thì thêm nội dung, không cần lập phiếu riêng</span></h4>
       <div id="kd-nd">${nd.map((n, i) => kdNdForm(n, i, d)).join('')}</div><p><button type="button" class="mk-btn s" data-a="kdThemNd">+ Thêm nội dung (ưu đãi khác cho kênh khác)</button></p>
-      <div class="kd-qua"><h4>🎁 Quà tặng (nếu có) – ghi rõ điều kiện, mã hàng, quà là gì, giá trị bao nhiêu</h4><div class="mk-wrap"><table id="kd-qua"><tr><th>Điều kiện</th><th>Mã hàng áp dụng</th><th>Quà (tên + mã)</th><th>Giá trị/quà (đ)</th><th>SL</th><th></th></tr>
-        ${qua.map(kdDongQua).join('')}</table></div><p class="mk-row"><button type="button" class="mk-btn s" data-a="kdThemQua">+ Thêm dòng quà</button><span class="mk-n">Tổng giá trị quà: <b id="kd-t-qua">0</b>đ</span></p></div>
       <h4>5. Điều kiện áp dụng</h4>
       <div class="kd-g">Đơn tối thiểu, giới hạn mỗi khách/đơn, số lượng có hạn… (để trống nếu không có)</div><input class="mk-w100" name="dk" value="${esc(d.dk || '')}">
       <div class="kd-g">Cộng dồn với CTKM khác đang chạy?</div><p class="mk-row">${[['khong', 'Không cộng dồn (chỉ hưởng 1 ưu đãi cao nhất)'], ['co', 'Được cộng dồn'], ['ghi', 'Cộng dồn một phần (ghi rõ)']].map(([k, l]) => `<label><input type="radio" name="congDon" value="${k}"${(d.congDon || 'khong') === k ? ' checked' : ''}> ${l}</label>`).join('')}<input name="congDonGhi" placeholder="Ghi rõ (nếu chọn một phần)" value="${esc(d.congDonGhi || '')}" style="flex:1;min-width:180px"></p>
@@ -1334,7 +1333,7 @@ a{color:#2563EB}
     const f = $('kd-form'); if (!f) return; const x = kdDocForm(), d = x.data;
     // nội dung: chỉ cho tích kênh đã chọn ở phạm vi
     f.querySelectorAll('[name=nd_kenh]').forEach(c => { const on = d.kenh.indexOf(c.value) >= 0; c.disabled = !on; if (!on) c.checked = false; c.parentNode.style.opacity = on ? 1 : .4; });
-    const q = d.qua.reduce((a, r) => a + r.gt * (r.sl || 0), 0); $('kd-t-qua').textContent = kdTien(q) || '0'; $('kd-ns-qua').textContent = kdTien(q) || '0';
+    const q = d.qua.reduce((a, r) => a + r.gt * (r.sl || 0), 0); $('kd-ns-qua').textContent = kdTien(q) || '0';
     const ns = d.nsGiam + q, mtDs = d.mt.tong.ds; $('kd-ns-tong').textContent = kdTien(ns) || '0'; $('kd-ns-pt').innerHTML = mtDs ? `= <b>${Math.round(ns / mtDs * 1000) / 10}%</b> mục tiêu doanh số` : 'nhập mục tiêu để tính %';
     const soNgay = d.tu && d.den && d.den > d.tu ? Math.max(1, Math.round((Date.parse(d.den + 'Z') - Date.parse(d.tu + 'Z')) / 864e5)) : 0;
     $('kd-songay').textContent = soNgay ? '(' + soNgay + ' ngày)' : '';
@@ -1348,10 +1347,11 @@ a{color:#2563EB}
   function kdVeTrung() { kdTinhForm(); }
   function kdDocForm() {
     const f = $('kd-form'), v = n => (f.querySelector(`[name="${n}"]`) || {}).value || '', ck = (n, r) => [...(r || f).querySelectorAll(`[name=${n}]:checked`)].map(x => x.value);
-    const qua = [...f.querySelectorAll('#kd-qua tr')].filter(tr => tr.querySelector('[name=q_dk]')).map(tr => ({ dk: tr.querySelector('[name=q_dk]').value, ma: tr.querySelector('[name=q_ma]').value, qua: tr.querySelector('[name=q_qua]').value, gt: kdSo(tr.querySelector('[name=q_gt]').value), sl: kdSo(tr.querySelector('[name=q_sl]').value) })).filter(q => q.dk || q.ma || q.qua || q.gt || q.sl);
-    const nd = [...f.querySelectorAll('.kd-nd')].map(b => ({ ten: b.querySelector('[name=nd_ten]').value, kenh: ck('nd_kenh', b), th: ck('nd_th', b), ht: b.querySelector('[name=nd_ht]').value, sp: b.querySelector('[name=nd_sp]').value })).filter(n => n.ten || n.ht || n.sp);
+    const docQua = r => [...r.querySelectorAll('.kd-qt tr')].filter(tr => tr.querySelector('[name=q_dk]')).map(tr => ({ dk: tr.querySelector('[name=q_dk]').value, ma: tr.querySelector('[name=q_ma]').value, qua: tr.querySelector('[name=q_qua]').value, gt: kdSo(tr.querySelector('[name=q_gt]').value), sl: kdSo(tr.querySelector('[name=q_sl]').value) })).filter(q => q.dk || q.ma || q.qua || q.gt || q.sl);
+    const nd = [...f.querySelectorAll('.kd-nd')].map(b => ({ ten: b.querySelector('[name=nd_ten]').value, kenh: ck('nd_kenh', b), th: ck('nd_th', b), khach: ck('nd_kh', b), qua: docQua(b), ht: b.querySelector('[name=nd_ht]').value, sp: b.querySelector('[name=nd_sp]').value })).filter(n => n.ten || n.ht || n.sp || n.qua.length);
+    const qua = nd.flatMap((n, i) => n.qua.map(q => Object.assign({ nd: nd.length > 1 ? 'ND' + (i + 1) + (n.ten ? ' ' + n.ten : '') : '' }, q)));
     return { id: S.kdSua.id || null, ten: v('ten').trim(), loai: (f.querySelector('[name=loai]:checked') || {}).value || 'thang',
-      data: { kenh: ck('kenh'), kenhKhac: v('kenhKhac'), thuongHieu: ck('th'), thKhac: v('thKhac'), khach: ck('kh'), tu: v('tu').slice(0, 16), den: v('den').slice(0, 16),
+      data: { kenh: ck('kenh'), kenhKhac: v('kenhKhac'), thuongHieu: [...new Set(nd.flatMap(n => n.th))], thKhac: '', khach: [...new Set(nd.flatMap(n => n.khach))], tu: v('tu').slice(0, 16), den: v('den').slice(0, 16),
         lyDo: v('lyDo'), mt: { tong: { ds: kdSo(v('mt_ds')), sl: kdSo(v('mt_sl')), don: kdSo(v('mt_don')) } }, mtKhac: v('mtKhac'), nd, qua,
         dk: v('dk'), congDon: (f.querySelector('[name=congDon]:checked') || {}).value || 'khong', congDonGhi: v('congDonGhi'), nsGiam: kdSo(v('nsGiam')), ctC: v('ctC'),
         ctA: nd.map(n => n.ht).join('\n'), ctB: nd.map(n => n.sp).filter(Boolean).join('\n') } };
@@ -1380,13 +1380,13 @@ a{color:#2563EB}
       if (!confirm('Gửi phiếu #' + p.id + ' "' + p.ten + '" cho Giám đốc duyệt?')) return;
       try { const g = await lam(b, () => api('kdGui', { id: p.id }), 'Đã gửi Giám đốc'); if (g.tre) flash('Đã gửi – TRỄ hạn ' + kdDt(g.han), false); S.kdMo = Object.assign(S.kdMo || {}, { [p.id]: true }); S.kdCuon = p.id; TAB.kd(); } catch (e) {} },
     kdInTbMau: b => kdInTbMau(kdTim(b.dataset.id)),
-    kdTatCa: b => { const L = [...$('kd-form').querySelectorAll(`[name=${b.dataset.n}]`)], het = L.every(x => x.checked); L.forEach(x => { x.checked = !het; }); b.textContent = het ? '☑ Chọn tất cả' : '☐ Bỏ chọn tất cả'; kdTinhForm(); },
-    kdThemNd: () => { const b = $('kd-nd'), x = kdDocForm(); b.insertAdjacentHTML('beforeend', kdNdForm({ kenh: [], th: x.data.thuongHieu }, b.querySelectorAll('.kd-nd').length, { kenh: [], thuongHieu: x.data.thuongHieu })); kdTinhForm(); },
+    kdTatCa: b => { const L = [...(b.closest('.kd-nd') || $('kd-form')).querySelectorAll(`[name=${b.dataset.n}]`)].filter(x => !x.disabled), het = L.every(x => x.checked); L.forEach(x => { x.checked = !het; }); b.textContent = het ? '☑ Chọn tất cả' : '☐ Bỏ chọn tất cả'; kdTinhForm(); },
+    kdThemNd: () => { const b = $('kd-nd'), x = kdDocForm(); b.insertAdjacentHTML('beforeend', kdNdForm({ kenh: [], th: [] }, b.querySelectorAll('.kd-nd').length, { kenh: [], nd: [{}] })); kdTinhForm(); },
     kdBoNd: b => { b.closest('.kd-nd').remove(); [...$('kd-nd').querySelectorAll('.kd-nd b')].forEach((e, i) => { e.textContent = 'Nội dung ' + (i + 1); }); kdTinhForm(); },
     kdAkLoc: b => { S.kdAkLoc = b.dataset.k; S.kdCtMo = true; TAB.kd(); },
     kdXemPk: b => { S.kdLoc = 'tat'; S.kdThang = ''; S.kdMo = Object.assign(S.kdMo || {}, { [b.dataset.id]: true }); S.kdCuon = b.dataset.id; TAB.kd(); },
     kdThangLoc: b => { S.kdThang = b.value; TAB.kd(); },
-    kdThemQua: () => { $('kd-qua').insertAdjacentHTML('beforeend', kdDongQua({})); },
+    kdThemQua: b => { const t = b.closest('.kd-qua').querySelector('.kd-qt'); (t.tBodies[0] || t).insertAdjacentHTML('beforeend', kdDongQua({})); },
     kdBoQua: b => { b.closest('tr').remove(); kdTinhForm(); },
     kdMo: b => { S.kdMo = S.kdMo || {}; S.kdMo[b.dataset.id] = !S.kdMo[b.dataset.id]; TAB.kd(); },
     kdLoc: b => { S.kdLoc = b.dataset.k; TAB.kd(); },
@@ -1462,8 +1462,8 @@ a{color:#2563EB}
       <div class="sec"><h2>3. MỤC TIÊU (tổng các kênh)</h2><table><tr><th>Doanh số (đ)</th><th>Số lượng SP</th><th>Số đơn</th><th>Mục tiêu khác</th></tr><tr><td class="c">${trang ? '&nbsp;' : kdTien(kdMtTong(mt).ds)}</td><td class="c">${trang ? '' : kdTien(kdMtTong(mt).sl)}</td><td class="c">${trang ? '' : kdTien(kdMtTong(mt).don)}</td><td>${trang ? '' : esc(d.mtKhac || '')}</td></tr></table></div>
       <div class="sec"><h2>4. NỘI DUNG KHUYẾN MẠI</h2><table><tr><th>#</th><th>Kênh</th><th>Thương hiệu</th><th>Hình thức + mức ưu đãi</th><th>Hàng áp dụng / loại trừ</th></tr>
         ${(trang ? [{}, {}, {}] : (d.nd && d.nd.length ? d.nd : [{ ht: d.ctA, sp: d.ctB }])).map((n, i) => `<tr><td>${i + 1}</td><td>${trang ? '' : (n.kenh && n.kenh.length ? n.kenh : d.kenh || []).map(k => KD_TEN[k]).join(', ')}</td><td>${trang ? '' : esc((n.th && n.th.length ? n.th : d.thuongHieu || []).join(', '))}</td><td style="white-space:pre-wrap">${trang ? '<br><br>' : (n.ten ? '<b>' + esc(n.ten) + ':</b> ' : '') + esc(n.ht || '')}</td><td>${trang ? '' : esc(n.sp || '')}</td></tr>`).join('')}</table></div>
-      <div class="sec q"><h2>🎁 QUÀ TẶNG (nếu có)</h2><table><tr><th>Điều kiện</th><th>Mã hàng áp dụng</th><th>Quà (tên + mã)</th><th>Giá trị/quà</th><th>SL</th></tr>
-        ${(trang || !qua.length ? [{}, {}] : qua).map(q => `<tr><td>${esc(q.dk || '')}&nbsp;</td><td>${esc(q.ma || '')}</td><td>${esc(q.qua || '')}</td><td class="c">${kdTien(q.gt)}</td><td class="c">${kdTien(q.sl)}</td></tr>`).join('')}</table></div>
+      <div class="sec q"><h2>🎁 QUÀ TẶNG (nếu có, theo từng nội dung)</h2><table><tr><th>Điều kiện</th><th>Mã hàng áp dụng</th><th>Quà (tên + mã)</th><th>Giá trị/quà</th><th>SL</th></tr>
+        ${(trang || !qua.length ? [{}, {}] : qua).map(q => `<tr><td>${q.nd ? '<b>' + esc(q.nd) + ':</b> ' : ''}${esc(q.dk || '')}&nbsp;</td><td>${esc(q.ma || '')}</td><td>${esc(q.qua || '')}</td><td class="c">${kdTien(q.gt)}</td><td class="c">${kdTien(q.sl)}</td></tr>`).join('')}</table></div>
       <div class="sec"><h2>5. ĐIỀU KIỆN · 6. NGÂN SÁCH · 7. TRUYỀN THÔNG · 8. DANH MỤC</h2><div class="bd"><b>Điều kiện:</b> ${trang ? '……………………………………………………………' : esc(d.dk || '–')}
         <br><b>Cộng dồn CTKM khác:</b> ${kdBx(!trang && (d.congDon || 'khong') === 'khong')} Không &nbsp; ${kdBx(!trang && d.congDon === 'co')} Có &nbsp; ${kdBx(!trang && d.congDon === 'ghi')} Một phần ${!trang && d.congDonGhi ? ': ' + esc(d.congDonGhi) : ''}
         <br><b>Ngân sách KM dự kiến:</b> ${trang ? 'giảm giá …………… đ + quà …………… đ' : `giảm giá ${kdTien(d.nsGiam) || 0}đ + quà ${kdTien(qua.reduce((a, q) => a + (q.gt || 0) * (q.sl || 0), 0)) || 0}đ = <b>${kdTien((d.nsGiam || 0) + qua.reduce((a, q) => a + (q.gt || 0) * (q.sl || 0), 0)) || 0}đ</b>`}
