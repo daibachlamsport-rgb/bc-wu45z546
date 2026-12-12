@@ -1,10 +1,10 @@
 {
-    "capNhat":  "2026-12-12T08:30:55",
+    "capNhat":  "2026-12-12T08:32:52",
     "apps":  [
                  {
                      "id":  "ccut",
                      "ten":  "C-Cut",
-                     "url":  null
+                     "url":  "https://contribution-old-flooring-amended.trycloudflare.com"
                  },
                  {
                      "id":  "live",
