@@ -1,20 +1,20 @@
 {
-    "capNhat":  "2026-12-09T08:34:55",
+    "capNhat":  "2026-12-12T08:30:55",
     "apps":  [
                  {
                      "id":  "ccut",
                      "ten":  "C-Cut",
-                     "url":  "https://articles-corrected-families-floyd.trycloudflare.com"
+                     "url":  null
                  },
                  {
                      "id":  "live",
                      "ten":  "App LIVE",
-                     "url":  "https://bingo-smoke-diesel-rack.trycloudflare.com"
+                     "url":  null
                  },
                  {
                      "id":  "video",
                      "ten":  "App video",
-                     "url":  "https://pleasant-persian-eyed-champagne.trycloudflare.com"
+                     "url":  null
                  }
              ]
 }
