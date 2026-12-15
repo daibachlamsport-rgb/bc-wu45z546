@@ -440,6 +440,15 @@ body[data-theme=dark] .subnav,body[data-theme=dark] .subnav.tabs{background:#090
 body[data-theme=dark] th,body[data-theme=dark] .cmp-table th{background:#0F172A}
 body[data-theme=dark] tr>td,body[data-theme=dark] .wrap table tr>:first-child,body[data-theme=dark] .tbl-wrap table tr>:first-child,body[data-theme=dark] .sp-tbl tr>:nth-child(2){background:#121A28}
 body[data-theme=dark] tr:nth-child(even)>td,body[data-theme=dark] .wrap table tr:nth-child(even)>td:first-child,body[data-theme=dark] .tbl-wrap table tr:nth-child(even)>td:first-child{background:#141E2E}
+body[data-theme=dark] .wrap table tr>:first-child,body[data-theme=dark] .tbl-wrap table tr>:first-child,body[data-theme=dark] .sp-tbl tr>:nth-child(2){box-shadow:1px 0 0 #26324A}
+/* điện thoại: cột tên hẹp, xuống dòng để thấy cột số */
+@media(max-width:760px){
+  .wrap table th,.wrap table td,.tbl-wrap table th,.tbl-wrap table td{padding:10px 10px;font-size:13px}
+  .card.wrap>table th:first-child,.card.wrap>table td:first-child{padding-left:12px}
+  .wrap table tr>:first-child,.tbl-wrap table tr>:first-child,.sp-tbl tr>:nth-child(2){white-space:normal!important;min-width:136px;max-width:40vw;width:40vw;line-height:1.35;overflow-wrap:break-word}
+  .sp-tbl tr>:first-child{width:34px!important;min-width:34px!important;max-width:34px!important;padding-left:6px!important;padding-right:6px!important}
+  .sp-tbl tr>:nth-child(2){left:34px}
+}
 body[data-theme=dark] .wrap,body[data-theme=dark] .tbl-wrap{border-color:#1E2A3D}
 body[data-theme=dark] .card-alert,body[data-theme=dark] .kpi-alert{background:rgba(220,38,38,.14)!important}
 body[data-theme=dark] details.note-i>summary,body[data-theme=dark] details.note-i>p.note{background:#121A28;border-color:#1E2A3D;color:#94A3B8}
