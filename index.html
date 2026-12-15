@@ -1051,7 +1051,7 @@ window.__HUY__ = {
 
 /* tự cập nhật: so mã bản đang chạy với bản trên mạng, có bản mới thì tải lại */
 (function () {
-  var BAN = '1797312673701', moLuc = Date.now(), dangXem = false;
+  var BAN = '1797313260721', moLuc = Date.now(), dangXem = false;
   if (!/^\d+$/.test(BAN) || location.protocol === 'file:') return;
   function banTrenMang() {
     return fetch(location.pathname + '?ban=' + Date.now(), { cache: 'no-store' })
@@ -2148,7 +2148,7 @@ function renderDongTien(){
   const ttVi = T ? T.daQT.tienDon + T.daQT.dieuChinh : null;
   $('#dt-kpis').innerHTML = [
     // 15/12/2026 anh: ô này là CẢ 2 KHO – ghi rõ cộng 2 kho và tách từng kho cho dễ đối chiếu
-    bigCard('Tiền nhập hàng từ NCC · cả 2 kho', SH(sumK(nhapNcc) - sumK(traNcc)), `nhập ${SH(sumK(nhapNcc))} − trả NCC ${SH(sumK(traNcc))} · ${kho.map(k => (/AN KH/i.test(k.ten) ? 'An Khánh' : /ĐÔNG ANH|DONG ANH/i.test(k.ten) ? 'Đông Anh' : k.ten) + ' ' + SH((nhapNcc(k) || 0) - (traNcc(k) || 0))).join(' · ')} · 01–${dm}${GC ? ' theo ngày ghi chú trên phiếu' : ''}`, ''),
+    bigCard('Tiền nhập hàng từ NCC · cả 2 kho', SH(sumK(nhapNcc)), `${kho.map(k => (/AN KH/i.test(k.ten) ? 'An Khánh' : /ĐÔNG ANH|DONG ANH/i.test(k.ten) ? 'Đông Anh' : k.ten) + ' ' + SH(nhapNcc(k) || 0)).join(' + ')}${sumK(traNcc) ? ` · trả lại NCC ${SH(sumK(traNcc))} → còn ${SH(sumK(nhapNcc) - sumK(traNcc))}` : ''} · 01–${dm}${GC ? ' theo ngày ghi chú trên phiếu' : ''}`, ''),
     T ? bigCard('TikTok đã trả vào ví', SH(ttVi), `tiền đơn ${SH(T.daQT.tienDon)} − quảng cáo ${SH(-T.daQT.quangCao)}`, '') : '',
     T ? bigCard('TikTok chưa quyết toán', SH(T.chuaQT.tien), `${spNum(T.chuaQT.soGiaoDich)} giao dịch · số TikTok ước tính`, '') : '',
     N ? bigCard('Hàng đang giao + đang hoàn', SH(giao[1] + hoan[1]), `${spNum(giao[0])} đơn đang giao · ${spNum(hoan[0])} đơn đang hoàn, chưa về kho`, '') : ''
@@ -2402,7 +2402,7 @@ const CHU_THICH = [
   [/^Tồn lâu chưa bán/i, 'Hàng còn tồn, <b>nhập hơn 90 ngày</b> mà kho đó <b>không bán được cái nào</b> trong 90 ngày gần nhất. Tính theo giá vốn. Nên xả hoặc chuyển kho.'],
   [/^Bán chậm/i, 'Có bán trong 90 ngày nhưng tồn đủ bán <b>hơn 120 ngày</b> theo tốc độ bán 90 ngày gần nhất. Tính theo giá vốn.'],
   [/^Doanh thu bán ra tháng/i, 'Doanh thu chưa VAT của tất cả mẫu có bán từ đầu tháng ở kho đang xem (đã loại hàng ngừng bán, voucher, túi giấy).'],
-  [/^Tiền nhập hàng từ NCC/i, 'Tiền trên phiếu nhập hàng nhà cung cấp (theo giá nhập) trừ phiếu trả NCC, tính theo <b>ngày ghi chú trên phiếu</b>. Đây là tiền hàng phải trả, <b>không phải số đã thanh toán</b> (công nợ NCC do kế toán theo dõi).'],
+  [/^Tiền nhập hàng từ NCC/i, 'Tổng tiền trên phiếu nhập hàng nhà cung cấp của cả 2 kho (theo giá nhập); phiếu trả NCC ghi riêng ở dòng dưới, tính theo <b>ngày ghi chú trên phiếu</b>. Đây là tiền hàng phải trả, <b>không phải số đã thanh toán</b> (công nợ NCC do kế toán theo dõi).'],
   [/^TikTok đã trả vào ví/i, 'Tiền TikTok đã quyết toán vào <b>ví shop</b> trong tháng, đã trừ phí sàn và tiền TikTok tự trừ để trả quảng cáo. Chưa phải tiền đã rút về ngân hàng.'],
   [/^TikTok chưa quyết toán/i, 'Tiền đơn TikTok <b>đang giữ</b> (gồm đơn chưa giao xong). Số do TikTok ước tính, có thể giảm nếu khách trả hàng. Không cộng với "hàng đang giao" vì trùng nhau.'],
   [/^Hàng đang giao/i, 'Giá trị (chưa VAT) các đơn đang giao hoặc đang hoàn về của mọi tháng, tiền chưa về tay.'],
