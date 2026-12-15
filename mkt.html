@@ -304,18 +304,25 @@ a{color:#2563EB}
     <p class="mk-row"><button class="mk-btn p" type="submit">Lưu mật khẩu mới</button>${batBuoc ? '' : '<button class="mk-btn" type="button" data-a="veKhung">Hủy</button>'}${batBuoc ? '<button class="mk-btn" type="button" data-a="dangXuat">Đăng xuất</button>' : ''}</p><div class="mk-err" id="mk-le"></div></form>
     <p class="mk-n">Mật khẩu chỉ lưu dạng mã hóa – kể cả anh và AI cũng không xem được.</p></div>`;
   }
+  // 15/12/2026 anh: quyền từng người do anh tick ở mục Tài khoản (máy chủ trả S.me.quyen; bản cũ chưa có thì theo vai)
+  const QMD = { lead: ['san', 'ton', 'web', 'ai', 'ngay', 'kenhAll', 'bcAll', 'duyetPhieu'], content: ['quay', 'tienDo'], crew: ['tienDo'], kd: ['kd'] };
+  const co = q => !!S.me && (S.me.vai === 'admin' || (S.me.quyen || QMD[S.me.vai] || []).indexOf(q) >= 0);
   // 11/12/2026 anh: gọn tab – 6 nhóm, mỗi nhóm có tab con
   function nhom() {
-    const v = S.me.vai, ql = v === 'lead' || v === 'admin';
+    const v = S.me.vai;
+    const ws = [['san', 'Web & Sàn']].concat(co('ton') ? [['ton', 'Tồn & đẩy tồn']] : [], co('web') ? [['web', 'Web & QC Google']] : [], co('ai') ? [['ai', '🤖 Trợ lý AI']] : []);
     const KDG = ['kdg', '💼 Kinh doanh', [['kd', 'Đề xuất CTKM'], ['kdso', 'Số liệu kênh']]];   // 12/12/2026 Phòng Kinh doanh (QT-16)
-    if (v === 'kd' || S.che === 'kd') return [KDG];
+    if (v === 'kd' || S.che === 'kd') {   // KD: thêm các mục anh cấp riêng
+      const them = ws.filter(x => x[0] !== 'san' || co('san'));
+      return [KDG].concat(v === 'kd' && them.length ? [['ws', '🛒 Web & Sàn', them]] : [], v === 'kd' && co('ngay') ? [['dg', '🎯 Đánh giá', [['ngay', 'Công việc hằng ngày']]]] : [], v === 'kd' && co('quay') ? [['nd', '🎬 Nội dung', [['quay', 'Lịch quay SP']]]] : []);
+    }
     return [
       ['tq', '📊 Tổng quan', [['tq', 'Tiến độ']]],
       ['nd', '🎬 Nội dung', [['quay', 'Lịch quay SP'], ['kenh', 'Phát triển kênh TikTok']]],
-      ['ws', '🛒 Web & Sàn', ql ? [['san', 'Web & Sàn'], ['ton', 'Tồn & đẩy tồn'], ['web', 'Web & QC Google'], ['ai', '🤖 Trợ lý AI']] : [['san', 'Web & Sàn']]],
-      ['dg', '🎯 Đánh giá', [['bc', 'Báo cáo tuần'], ['kpi', 'KPI']].concat(ql ? [['ngay', 'Công việc hằng ngày']] : [])],
+      ['ws', '🛒 Web & Sàn', ws],
+      ['dg', '🎯 Đánh giá', [['bc', 'Báo cáo tuần'], ['kpi', 'KPI']].concat(co('ngay') ? [['ngay', 'Công việc hằng ngày']] : [])],
       ['lp', '📅 Lịch & phiếu', [['lich', 'Lịch làm việc'], ['phieu', 'Phiếu yêu cầu']]]
-    ].concat(S.che === 'mkt' ? [] : [KDG]).concat(v === 'admin' ? [['tkn', '⚙️ Tài khoản', [['tk', 'Tài khoản']]]] : []);
+    ].concat(S.che === 'mkt' && !co('kd') ? [] : [KDG]).concat(v === 'admin' || co('taoTk') ? [['tkn', '⚙️ Tài khoản', [['tk', 'Tài khoản']]]] : []);
   }
   const nhomCua = k => nhom().find(g => g[2].some(x => x[0] === k)) || nhom()[0];
   function veSub2(k) {
@@ -425,6 +432,9 @@ a{color:#2563EB}
     tkReset: async b => { if (!confirm('Cấp lại mật khẩu tạm cho ' + b.dataset.u + '? Mật khẩu cũ sẽ mất, người đó bị đăng xuất.')) return; const r = await api('userReset', { user: b.dataset.u }); S.tamHtml = tamHtml(b.dataset.u, r.tam); chuyenTab('tk'); },
     tkKhoa: async b => { const khoa = b.dataset.k === '1'; if (!confirm((khoa ? 'Khóa' : 'Mở khóa') + ' tài khoản ' + b.dataset.u + '?')) return; await api('userLock', { user: b.dataset.u, lock: khoa }); chuyenTab('tk'); },
     kpiIn: b => kpiInPhieu(b.dataset.id),
+    tkVai: async b => { const sel = S.root.querySelector(`select[data-vu="${b.dataset.u}"]`); if (!sel) return; if (sel.value === 'admin' && !confirm('Đổi ' + b.dataset.u + ' thành QUẢN LÝ (toàn quyền như anh)?')) return; try { await api('userVai', { user: b.dataset.u, vai: sel.value }); flash('Đã đổi vai trò ' + b.dataset.u, true); chuyenTab('tk'); } catch (e) { flash(e.message, false); } },
+    tkQuyen: async b => { const q = [...S.root.querySelectorAll(`input[data-qu="${b.dataset.u}"]:checked`)].map(x => x.dataset.q); try { await api('userQuyen', { user: b.dataset.u, quyen: q }); flash('Đã lưu quyền của ' + b.dataset.u + ' (bạn ấy tải lại trang là thấy)', true); chuyenTab('tk'); } catch (e) { flash(e.message, false); } },
+    tkQuyenMd: async b => { if (!confirm('Đưa quyền của ' + b.dataset.u + ' về mặc định theo vai trò?')) return; try { await api('userQuyen', { user: b.dataset.u, macDinh: true }); flash('Đã về mặc định', true); chuyenTab('tk'); } catch (e) { flash(e.message, false); } },
     tkLog: async () => { const r = await api('logList'); $('mk-log').innerHTML = '<table><tr><th>Lúc</th><th>Ai</th><th>Việc</th><th>Chi tiết</th></tr>' + r.log.map(x => `<tr><td>${gio(x.time)}</td><td>${esc(x.user)}</td><td>${esc(x.event)}</td><td>${esc(x.detail)}</td></tr>`).join('') + '</table>'; }
   };
   async function lam(btn, f, okMsg) {
@@ -511,7 +521,7 @@ a{color:#2563EB}
     const hnIdx = Math.round((pY(hn) - pY(w)) / DAY), ai = lich.rows.map(r => ({ ten: r.ten, c: r.cells[hnIdx] }));
     const items = quay.items.filter(i => i.date === hn);
     const viec = [];
-    if (m.vai === 'content') [[quay, w, 'này'], [tq2, w2, 'sau']].forEach(([q, ww, t]) => { if (['Nháp', 'Cần sửa'].indexOf(q.status) >= 0) viec.push(`Lịch quay tuần ${t} (${dm(ww)}) đang ${q.status === 'Nháp' ? 'chưa gửi' : 'cần sửa'} – hạn gửi 10:00 thứ 2.`); });
+    if (co('quay') && m.vai !== 'admin') [[quay, w, 'này'], [tq2, w2, 'sau']].forEach(([q, ww, t]) => { if (['Nháp', 'Cần sửa'].indexOf(q.status) >= 0) viec.push(`Lịch quay tuần ${t} (${dm(ww)}) đang ${q.status === 'Nháp' ? 'chưa gửi' : 'cần sửa'} – hạn gửi 10:00 thứ 2.`); });
     if (m.vai === 'admin') [[quay, w], [tq2, w2]].forEach(([q, ww]) => { if (q.status === 'Chờ duyệt') viec.push(`Lịch quay tuần ${dm(ww)} chờ anh duyệt.`); });
     if (m.loai === 'đăng ký') { const dk = await api('schedGet', { week: w2 }); const r = dk.rows.find(x => x.user === m.user); if (!dk.khoa && r && !r.daDK) viec.push(`Chưa đăng ký lịch tuần ${dm(w2)} – hạn ${thu(addD(w2, -2))} ${dm(addD(w2, -2))} 17:00.`); }
     if (cho.length) viec.push(`${cho.length} phiếu đang chờ bạn duyệt.`);
@@ -660,7 +670,7 @@ a{color:#2563EB}
     if (!S.wkQuay) S.wkQuay = monOf(ymd(vnNow()));
     const [q, g] = await Promise.all([api('shootGet', { week: S.wkQuay }), S.goiy ? Promise.resolve(null) : api('goiYGet')]);
     if (g) S.goiy = g.goiy; S.tuan = q; const m = S.me, w = q.week;
-    const sua = m.vai === 'content' || m.vai === 'admin';   // 30/11 anh: Huy được lập lịch quay cả tuần đã gửi/duyệt (thêm/bỏ sau duyệt sẽ báo anh)
+    const sua = co('quay');   // 30/11 anh: Huy được lập lịch quay cả tuần đã gửi/duyệt (thêm/bỏ sau duyệt sẽ báo anh)
     const stK = { 'Nháp': 'n', 'Chờ duyệt': 'w', 'Đã duyệt': 'ok', 'Cần sửa': 'r' }[q.status];
     const items = q.items.map(i => itemHtml(i, q, m)).join('');
     $('mk-nd').innerHTML = `<div class="mk-card"><h3>📋 Quy tắc quay <span class="r"><button class="mk-btn s" data-a="quyTac">Xem / ẩn</button></span></h3><div id="mk-qt" style="display:none">${QUY_TAC}</div></div><div id="mk-gy"></div>
@@ -669,9 +679,9 @@ a{color:#2563EB}
       ${q.boiCanh ? `<p class="mk-n"><b>Bối cảnh tuần:</b> ${esc(q.boiCanh)}</p>` : ''}${tienDoTuan(q)}
       ${q.status === 'Cần sửa' && q.note ? `<div class="mk-card" style="border-color:#DC2626;background:rgba(220,38,38,.08)"><b>Anh yêu cầu sửa:</b> ${esc(q.note)}</div>` : ''}
       ${q.status === 'Chờ duyệt' && m.vai === 'admin' ? `<div class="mk-row" style="margin-bottom:8px"><button class="mk-btn g" data-a="duyetQuay" data-ok="1">✓ Duyệt cả tuần</button><button class="mk-btn" data-a="duyetQuay" data-ok="0">Yêu cầu sửa</button><span class="mk-n">Gửi ${gio(q.sentAt)}</span></div>` : ''}
-      ${m.vai === 'content' && ['Nháp', 'Cần sửa'].indexOf(q.status) >= 0 && q.items.length ? `<div class="mk-row" style="margin-bottom:8px"><button class="mk-btn p" data-a="guiQuay">Gửi anh duyệt</button><span class="mk-n">Hạn: 10:00 thứ 2 ${dm(w)}</span></div>` : ''}
-      ${items || '<p class="mk-n">Chưa có sản phẩm nào trong lịch tuần này.' + (m.vai === 'content' ? ' Chọn từ “Gợi ý” bên trên hoặc thêm tay bên dưới.' : '') + '</p>'}
-      ${sua && m.vai === 'content' && ['Nháp', 'Cần sửa'].indexOf(q.status) < 0 ? `<p class="mk-n">Lịch tuần này ${esc(q.status.toLowerCase())} – bạn vẫn thêm/bỏ được sản phẩm (SP chưa quay); mỗi thay đổi sẽ tự báo anh và Thành Long.</p>` : ''}
+      ${co('quay') && m.vai !== 'admin' && ['Nháp', 'Cần sửa'].indexOf(q.status) >= 0 && q.items.length ? `<div class="mk-row" style="margin-bottom:8px"><button class="mk-btn p" data-a="guiQuay">Gửi anh duyệt</button><span class="mk-n">Hạn: 10:00 thứ 2 ${dm(w)}</span></div>` : ''}
+      ${items || '<p class="mk-n">Chưa có sản phẩm nào trong lịch tuần này.' + (co('quay') ? ' Chọn từ “Gợi ý” bên trên hoặc thêm tay bên dưới.' : '') + '</p>'}
+      ${sua && m.vai !== 'admin' && ['Nháp', 'Cần sửa'].indexOf(q.status) < 0 ? `<p class="mk-n">Lịch tuần này ${esc(q.status.toLowerCase())} – bạn vẫn thêm/bỏ được sản phẩm (SP chưa quay); mỗi thay đổi sẽ tự báo anh và Thành Long.</p>` : ''}
       ${sua ? formQuay(w) : ''}</div>
       ${m.vai === 'admin' ? `<div class="mk-card"><h3>SP chiến dịch (anh nhập)</h3><p class="mk-n">Mỗi dòng: <code>MÃ CHA | tên chiến dịch</code>, ví dụ <code>P-AYPT395-4V | Voucher Xtra 12.12</code>. Hiện trong nhóm “Chiến dịch” của gợi ý ở lần cập nhật sau (07:25 mỗi sáng).</p><textarea id="mk-camp" rows="3" class="mk-w100">${esc(((S.goiy && S.goiy.camp) || []).map(c => c.ma + ' | ' + c.cd).join('\n'))}</textarea><p><button class="mk-btn" data-a="luuCamp">Lưu</button></p></div>` : ''}`;
     veGoiY(); if (S.banNhap) ACT.themLich({ dataset: { ma: S.banNhap.ma, ten: S.banNhap.ten } });
@@ -700,10 +710,10 @@ a{color:#2563EB}
       <div class="mk-k"><small>Video hàng tồn ưu tiên</small><b>${vid ? pct + '%' : '—'}</b><small>mục tiêu ≥ 40% · ${uu}/${vid} video ${vid ? chip(pct >= 40 ? 'đạt' : 'chưa đạt', pct >= 40 ? 'ok' : 'w') : ''}</small></div></div>`;
   }
   function itemHtml(i, q, m) {
-    const ref = 'quay:' + i.id, canProg = ['crew', 'content', 'admin'].indexOf(m.vai) >= 0 && q.status === 'Đã duyệt', canDel = m.vai === 'admin' || (m.vai === 'content' && (['Nháp', 'Cần sửa'].indexOf(q.status) >= 0 || i.tienDo === 'Chưa quay'));
+    const ref = 'quay:' + i.id, canProg = co('tienDo') && q.status === 'Đã duyệt', canDel = m.vai === 'admin' || (co('quay') && (['Nháp', 'Cần sửa'].indexOf(q.status) >= 0 || i.tienDo === 'Chưa quay'));
     const ton = i.ton ? (i.ton.tong > 0 ? chip('Còn ' + so(i.ton.tong), 'ok') + `<span class="mk-n"> AK ${so(i.ton.ak)} · ĐA ${so(i.ton.da)}</span>` : chip('Hết hàng', 'r')) : chip('Chưa có số tồn', 'n');
     return `<div class="mk-item"><div class="t"><span class="mk-n" style="margin:0">${i.date ? thu(i.date) + ' ' + dm(i.date) : 'Cả tuần'}</span>${i.uuTien ? chip('Tồn ưu tiên', 'r') : ''}<b>${esc(i.ten)}${i.mau ? ' – ' + esc(i.mau) : ''}${i.ma ? ` <span class="mk-n" style="font-weight:400">(${esc(i.ma)})</span>` : ''}</b>${chip(i.tienDo, tdK(i.tienDo))}</div>
-      <div style="margin:4px 0">${ton}</div><div class="mk-n" style="margin:2px 0">${(m.vai === 'content' || m.vai === 'admin') ? `<select class="mk-md" data-id="${i.id}" title="Mục đích video">${i.mucDich ? '' : '<option value="">– Chọn mục đích –</option>'}${MUC_DICH.map(x => `<option${x === i.mucDich ? ' selected' : ''}>${x}</option>`).join('')}</select> ` : (i.mucDich ? chip(i.mucDich, '') + ' ' : chip('Chưa có mục đích', 'w') + ' ')}${esc(i.loai)} · ${esc(i.kenh)} · VJ ${esc(i.vj)} · Quay/Edit ${esc(i.crew)}${i.note ? ' · ' + esc(i.note) : ''}</div>${i.size && i.size !== '—' ? `<div class="mk-n" style="margin:2px 0">Size còn (lúc lập kế hoạch): ${esc(i.size)}</div>` : ''}${i.cach ? `<div class="mk-n" style="margin:2px 0">Cách làm: ${esc(i.cach)}</div>` : ''}<div class="mk-n" style="margin:2px 0">Số video đã làm: <b>${i.soVideo || 0}</b></div>
+      <div style="margin:4px 0">${ton}</div><div class="mk-n" style="margin:2px 0">${co('quay') ? `<select class="mk-md" data-id="${i.id}" title="Mục đích video">${i.mucDich ? '' : '<option value="">– Chọn mục đích –</option>'}${MUC_DICH.map(x => `<option${x === i.mucDich ? ' selected' : ''}>${x}</option>`).join('')}</select> ` : (i.mucDich ? chip(i.mucDich, '') + ' ' : chip('Chưa có mục đích', 'w') + ' ')}${esc(i.loai)} · ${esc(i.kenh)} · VJ ${esc(i.vj)} · Quay/Edit ${esc(i.crew)}${i.note ? ' · ' + esc(i.note) : ''}</div>${i.size && i.size !== '—' ? `<div class="mk-n" style="margin:2px 0">Size còn (lúc lập kế hoạch): ${esc(i.size)}</div>` : ''}${i.cach ? `<div class="mk-n" style="margin:2px 0">Cách làm: ${esc(i.cach)}</div>` : ''}<div class="mk-n" style="margin:2px 0">Số video đã làm: <b>${i.soVideo || 0}</b></div>
       ${i.link ? `<div class="mk-n" style="margin:2px 0">🔗 <a href="${esc(i.link)}" target="_blank" rel="noopener">${esc(i.link)}</a></div>` : ''}
        <div class="mk-row">${canProg && i.tienDo === 'Chưa quay' ? `<button class="mk-btn g s" data-a="daQuay" data-id="${i.id}" data-v="Đã quay">✓ Đã quay</button>` : ''}${canProg ? `<span class="mk-row"><input type="number" min="0" max="50" data-sv="${i.id}" value="${i.soVideo || 0}" style="width:70px" title="Số video đã làm từ SP này"><select data-kn="${i.id}"><option value="@liningdonganh"${/studio/i.test(i.kenh) ? '' : ' selected'}>@liningdonganh</option><option value="@lining.studio"${/studio/i.test(i.kenh) ? ' selected' : ''}>@lining.studio</option></select><button class="mk-btn s" data-a="luuVideo" data-id="${i.id}">Lưu số video</button></span><select class="mk-td" data-id="${i.id}">${TIEN_DO.filter(t => t !== 'Đã đăng').map(t => `<option${t === i.tienDo ? ' selected' : ''}>${t}</option>`).join('')}${i.tienDo === 'Đã đăng' ? '<option selected>Đã đăng</option>' : ''}</select><input data-lk="${i.id}" placeholder="Dán link video khi đã đăng" value="${esc(i.link || '')}" style="flex:1;min-width:150px"><button class="mk-btn s" data-a="luuLink" data-id="${i.id}">Đã đăng ✓</button>` : ''}
       ${canDel ? `<button class="mk-btn s" data-a="xoaDong" data-id="${i.id}">Xóa</button>` : ''}<button class="mk-btn s" data-a="cmt" data-ref="${ref}">💬 Bình luận</button></div><div data-cb="${ref}"></div></div>`;
@@ -715,7 +725,7 @@ a{color:#2563EB}
       <div class="mk-row" style="margin-top:8px"><select name="date"><option value="">Cả tuần (chưa chọn ngày)</option>${[0, 1, 2, 3, 4, 5, 6].map(n => `<option value="${addD(w, n)}">${THU[pY(addD(w, n)).getUTCDay()]} ${dm(addD(w, n))}</option>`).join('')}</select>
       <select name="loai"><option>Review VJ</option><option>One shot</option><option>Khác</option></select><select name="mucDich" required title="Mục đích video (để chấm KPI)"><option value="">– Mục đích video –</option>${MUC_DICH.map(x => `<option>${x}</option>`).join('')}</select><input name="kenh" value="TikTok" style="width:150px"><input name="note" placeholder="Ghi chú" style="flex:1;min-width:120px"></div>
       <p class="mk-row"><button class="mk-btn p" type="submit">+ Thêm</button><button type="button" class="mk-btn" onclick="this.closest('form').style.display='none'">Đóng</button></p><div class="mk-err" id="mk-qe"></div></form>
-      ${S.me.vai === 'content' || S.me.vai === 'admin' ? `<p><button class="mk-btn" onclick="document.getElementById('mk-qf').style.display='';this.style.display='none'">+ Thêm sản phẩm</button></p>` : ''}`;
+      ${co('quay') ? `<p><button class="mk-btn" onclick="document.getElementById('mk-qf').style.display='';this.style.display='none'">+ Thêm sản phẩm</button></p>` : ''}`;
   }
   function timSP() {
     const q = $('mk-tim').value.trim().toLowerCase(), b = $('mk-tk'); if (!b) return; if (q.length < 2 || !S.goiy) { b.innerHTML = ''; return; }
@@ -730,7 +740,7 @@ a{color:#2563EB}
     const camp = (g.camp || []).map(c => { const x = g.cat.filter(k => k[0] === c.ma)[0]; return { ma: c.ma, ten: x ? x[1] : c.ma, ton: x ? [x[2], x[3]] : [0, 0], b30: x ? x[4] : 0, ly: c.cd }; }).filter(x => x.ton[0] + x.ton[1] > 0);
     const nh = Object.assign({}, g.nhom, { cd: camp });
     const rows = []; NH.forEach(([k, l, c]) => { if (S.loc !== 'all' && S.loc !== k) return; (nh[k] || []).forEach(x => rows.push([l, c, x])); });
-    const can = S.tuan && (S.me.vai === 'content' || S.me.vai === 'admin');
+    const can = S.tuan && co('quay');
     el.innerHTML = `<div class="mk-card"><h3>💡 Gợi ý sản phẩm cần quay <span class="r mk-n" style="font-weight:400">Cập nhật ${esc(g.at || '')}</span></h3>
       <p class="mk-n">${esc(g.ghiChu || '')} Chỉ SP còn hàng (tồn cả 2 kho). Cột “video đã có” chưa có nguồn dữ liệu nên chưa hiện.</p>
       <div class="mk-chips">${[['all', 'Tất cả'], ...NH.map(n => [n[0], n[1]])].map(([k, l]) => `<button data-a="locGY" data-k="${k}"${S.loc === k ? ' class="on"' : ''}>${l}${k !== 'all' ? ' (' + (nh[k] || []).length + ')' : ''}</button>`).join('')}</div>
@@ -740,7 +750,7 @@ a{color:#2563EB}
   // 10/12/2026: hàng bán chậm / không bán kho An Khánh – anh giao Phòng MKT xử lý
   function xaHtml(g) {
     const x = g.xa; if (!x || !x.ds || !x.ds.length) return '';
-    const can = S.tuan && (S.me.vai === 'content' || S.me.vai === 'admin');
+    const can = S.tuan && co('quay');
     const viec = (x.viec || []).map(v => '<li><b>' + esc(v.ai) + '</b>: ' + esc(v.viec) + (v.han ? ' <span class="mk-n">(hạn ' + esc(v.han) + ')</span>' : '') + '</li>').join('');
     const ds = x.ds.slice(0, S.xaHet ? 500 : 20);
     return `<h3 style="margin-top:14px">🐢 Hàng bán chậm & không bán – kho An Khánh (anh giao ${esc(x.lap || '')})</h3>
@@ -828,7 +838,7 @@ a{color:#2563EB}
   }
   /* ----- Web & Sàn ----- */
   TAB.san = async () => {
-    const [rs, kg] = await Promise.all([api('sanGet'), api('kenhGet').catch(() => ({ kenh: null }))]), r = rs.san, m = S.me, tong = m.vai === 'admin' || m.vai === 'lead';
+    const [rs, kg] = await Promise.all([api('sanGet'), api('kenhGet').catch(() => ({ kenh: null }))]), r = rs.san, m = S.me, tong = co('san');
     const kt = {}; if (kg.kenh) { Object.entries(kg.kenh.kenh || {}).forEach(([k, v]) => { kt[k] = { thang: v.doanhSo.thang.tong, truoc: v.doanhSo.thang.thangTruoc.tong, tuan: (v.doanhSo.tuan[v.doanhSo.tuan.length - 1] || {}).tong, thangId: v.doanhSo.thang.thang }; }); Object.entries(kg.kenh.khac || {}).forEach(([k, v]) => { kt[k] = { thang: v.thang.tong, truoc: v.thang.thangTruoc.tong, tuan: (v.tuan[v.tuan.length - 1] || {}).tong, thangId: v.thang.thang }; }); }
     if (!r) { $('mk-nd').innerHTML = '<div class="mk-card"><h3>Web & Sàn</h3><p class="mk-n">Chưa có số liệu (tự cập nhật mỗi sáng cùng báo cáo 07:25).</p></div>'; return; }
     const pc = v => v == null ? '–' : (v > 0 ? '▲ ' : v < 0 ? '▼ ' : '') + Math.abs(v).toLocaleString('vi-VN') + '%', mau = v => v == null ? '' : v >= 0 ? '#15803D' : '#DC2626', tr = v => v == null ? '–' : Number(v).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + 'tr';
@@ -1102,19 +1112,26 @@ a{color:#2563EB}
 
   /* ----- tài khoản (admin) ----- */
   TAB.tk = async () => {
-    if (S.me.vai !== 'admin') { $('mk-nd').innerHTML = '<div class="mk-card mk-err">Chỉ anh được vào mục này.</div>'; return; }
+    if (S.me.vai !== 'admin') {   // 15/12/2026 anh: người được cấp quyền chỉ tạo tk nhân viên mới (không tạo Quản lý)
+      if (!co('taoTk')) { $('mk-nd').innerHTML = '<div class="mk-card mk-err">Chỉ anh được vào mục này.</div>'; return; }
+      const tam = S.tamHtml || ''; S.tamHtml = '';
+      $('mk-nd').innerHTML = `<div id="mk-tam">${tam}</div><div class="mk-card"><h3>👤 Tạo tài khoản nhân viên mới</h3><p class="mk-n">Tạo xong sẽ hiện mật khẩu tạm – gửi riêng cho nhân viên, lần đầu đăng nhập phải tự đổi. Khóa / cấp lại mật khẩu / phân quyền: nhờ anh.</p>
+        <form data-f="tkAdd" class="mk-row"><input name="user" placeholder="tên đăng nhập" required style="width:150px" autocapitalize="none"><input name="ten" placeholder="Họ tên" required style="width:150px"><select name="vai"><option value="content">Nội dung</option><option value="crew">Quay dựng (part-time)</option><option value="lead">Trưởng nhóm</option><option value="kd">Trưởng phòng Kinh doanh</option></select><button class="mk-btn p" type="submit">+ Thêm tài khoản</button><span class="mk-err" id="mk-tke"></span></form></div>`;
+      return;
+    }
     const r = await api('userList'), tam = S.tamHtml || ''; S.tamHtml = '';
     $('mk-nd').innerHTML = `<div id="mk-tam">${tam}</div><div class="mk-card"><h3>👥 Tài khoản <span class="r mk-n" style="font-weight:400">Chỉ anh thấy mục này</span></h3><div class="mk-wrap"><table><tr><th>Họ tên</th><th>Tên đăng nhập</th><th>Vai trò</th><th>Lần cuối vào</th><th>Trạng thái</th><th></th></tr>
       ${r.users.map(u => `<tr><td>${avTen(u.user, 28)}</td><td>${esc(u.user)}</td><td>${esc(VAI[u.vai])}</td><td>${u.lastLogin ? gio(u.lastLogin) : '–'}</td><td>${u.locked ? chip('Đã khóa', 'r') : u.tam ? chip('Khóa tạm (sai MK)', 'w') : u.must ? chip('Chưa đổi MK tạm', 'w') : chip('Hoạt động', 'ok')}</td><td><button class="mk-btn s" data-a="avDoi" data-u="${esc(u.user)}">Đổi ảnh</button>${u.av ? ` <button class="mk-btn s" data-a="avXoa" data-u="${esc(u.user)}">Xóa ảnh</button>` : ''} ${u.user === S.me.user ? '' : `<button class="mk-btn s" data-a="tkReset" data-u="${esc(u.user)}">Cấp lại MK</button> <button class="mk-btn s" data-a="tkKhoa" data-u="${esc(u.user)}" data-k="${u.locked ? 0 : 1}">${u.locked ? 'Mở khóa' : 'Khóa'}</button>`}</td></tr>`).join('')}</table></div>
       <p class="mk-n">Nhân sự nghỉ việc → bấm Khóa (giữ lịch sử, không xóa). Sai 5 lần → tự khóa 15 phút.</p>
       <form data-f="tkAdd" class="mk-row"><input name="user" placeholder="tên đăng nhập" required style="width:150px" autocapitalize="none"><input name="ten" placeholder="Họ tên" required style="width:150px"><select name="vai"><option value="content">Nội dung</option><option value="crew">Quay dựng (part-time)</option><option value="lead">Trưởng nhóm</option><option value="admin">Quản lý (toàn quyền như anh)</option><option value="kd">Trưởng phòng Kinh doanh</option></select><button class="mk-btn p" type="submit">+ Thêm tài khoản</button><span class="mk-err" id="mk-tke"></span></form></div>
-      <div class="mk-card"><h3>🛡️ Phân quyền (kiểm tra ở máy chủ)</h3><div class="mk-wrap"><table style="font-size:13px"><tr><th>Mục</th><th>Anh</th><th>Hòa Lương</th><th>Quang Huy</th><th>Thành Long</th></tr>
-      <tr><td>Tổng quan, Trao đổi, bình luận</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td></tr>
-      <tr><td>Lịch làm việc</td><td>Xem cả phòng</td><td>Xem cả phòng</td><td>Xem cả phòng</td><td>Xem + đăng ký lịch mình</td></tr>
-      <tr><td>Phiếu yêu cầu</td><td>Duyệt phiếu Hòa · xem tất cả</td><td>Gửi · duyệt phiếu Huy, Long</td><td>Gửi phiếu mình</td><td>Gửi phiếu mình</td></tr>
-      <tr><td>Gợi ý SP / Lịch quay SP</td><td>Duyệt lịch tuần</td><td>Xem</td><td>Lập, gửi duyệt</td><td>Xem · cập nhật tiến độ</td></tr>
-      <tr><td>Tài khoản & phân quyền</td><td>Quản trị</td><td>–</td><td>–</td><td>–</td></tr>
-      <tr><td>Giá vốn, lợi nhuận, tab khác của app</td><td>✅</td><td>–</td><td>–</td><td>–</td></tr></table></div><p class="mk-n">Nhân viên dùng trang riêng (không chứa số liệu kinh doanh). Cả phòng không thấy giá vốn/lợi nhuận.</p></div>
+      <div class="mk-card"><h3>🛡️ Phân quyền từng người <span class="r mk-n" style="font-weight:400">Máy chủ kiểm tra thật · tick rồi bấm Lưu</span></h3>
+      ${(() => { const DQ = r.dsQuyen || [], nv = r.users.filter(u => u.vai !== 'admin' && !u.locked && !/^kt_/.test(u.user)); if (!DQ.length) return '<p class="mk-n">Máy chủ chưa cập nhật bản phân quyền.</p>';
+        const VS = ['content', 'crew', 'lead', 'kd', 'admin'];
+        return `<div class="mk-wrap"><table style="font-size:13px"><tr><th style="min-width:170px">Quyền</th>${nv.map(u => `<th style="text-align:center">${esc(u.ten)}<br><span class="mk-n" style="font-weight:400">${u.rieng ? 'đã chỉnh riêng' : 'mặc định'}</span></th>`).join('')}</tr>
+        <tr><td><b>Vai trò</b></td>${nv.map(u => `<td style="text-align:center"><select data-vu="${esc(u.user)}" style="max-width:130px">${VS.map(v => `<option value="${v}"${v === u.vai ? ' selected' : ''}>${esc(VAI[v])}</option>`).join('')}</select><br><button class="mk-btn s" data-a="tkVai" data-u="${esc(u.user)}" style="margin-top:4px">Đổi vai</button></td>`).join('')}</tr>
+        ${DQ.map(q => `<tr><td>${esc(q.ten)}</td>${nv.map(u => `<td style="text-align:center"><input type="checkbox" data-qu="${esc(u.user)}" data-q="${esc(q.k)}"${u.quyen.indexOf(q.k) >= 0 ? ' checked' : ''} style="width:18px;height:18px"></td>`).join('')}</tr>`).join('')}
+        <tr><td></td>${nv.map(u => `<td style="text-align:center"><button class="mk-btn p s" data-a="tkQuyen" data-u="${esc(u.user)}">Lưu</button>${u.rieng ? `<br><button class="mk-btn s" data-a="tkQuyenMd" data-u="${esc(u.user)}" style="margin-top:4px">Về mặc định</button>` : ''}</td>`).join('')}</tr></table></div>`; })()}
+      <p class="mk-n">Luôn có cho mọi người: Tổng quan, Trao đổi, bình luận, lịch làm việc, phiếu của mình, báo cáo tuần & KPI của mình. Chỉ anh (Quản lý): tài khoản, duyệt lịch quay, chốt phiếu CTKM, nhận xét báo cáo, bật tự đẩy tồn. Cả phòng không thấy giá vốn/lợi nhuận.</p></div>
       <div class="mk-card"><h3>Nhật ký đăng nhập & duyệt <span class="r"><button class="mk-btn s" data-a="tkLog">Xem 150 dòng gần nhất</button></span></h3><div class="mk-wrap" id="mk-log"></div></div>`;
   };
     /* ===== 12/12/2026 PHÒNG KINH DOANH (QT-16) – chèn vào trong mkt.js tại dấu KD (build-app.mjs) =====
