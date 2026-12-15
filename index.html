@@ -461,6 +461,23 @@ body[data-theme=dark] .pbar-t{background:#1E2A3D}body[data-theme=dark] .pbar-t b
 @media(max-width:1023px){#meta{white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;max-width:100%;font-size:11.5px}header>div:nth-of-type(1){overflow:hidden}}
 /* tab Phòng MKT / KD / Tài khoản dùng chung font */
 body .mk{--mk-font:var(--app-font);font-family:var(--app-font)}
+/* điện thoại: bảng nhiều cột → mỗi dòng một thẻ, không kéo ngang */
+@media(max-width:760px){
+  .tb-wrapc{border:0!important;overflow:visible!important;max-height:none!important;height:auto!important;background:transparent!important;padding:0!important;box-shadow:none!important}
+  table.tb-card,table.tb-card>tbody,table.tb-card>thead{display:block;width:100%;min-width:0!important}
+  table.tb-card tr.tb-hr,table.tb-card>thead{display:none!important}
+  table.tb-card tr{display:grid;grid-template-columns:1fr 1fr;column-gap:14px;row-gap:2px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px 10px;margin:0 0 10px}
+  table.tb-card tr.tot{border-color:#DC2626;border-width:1.5px}
+  table.tb-card tr>*{display:flex;flex-direction:column;align-items:flex-start;position:static!important;width:auto!important;min-width:0!important;max-width:none!important;padding:5px 0!important;border:0!important;background:transparent!important;box-shadow:none!important;text-align:left!important;white-space:normal!important;font-size:14.5px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+  table.tb-card tr>[data-l]::before{content:attr(data-l);color:var(--muted);font-weight:500;font-size:11.5px;line-height:1.3;margin-bottom:2px}
+  table.tb-card tr>.tb-h{grid-column:1/-1;display:block;font-weight:700;font-size:15px;padding:0 0 8px!important;margin-bottom:4px;border-bottom:1px solid var(--line)!important}
+  table.tb-card tr>.tb-h::before{content:none!important}
+  table.tb-card tr>.tb-x{display:none!important}
+  table.tb-card tr>:empty{display:none}
+  body[data-theme=dark] table.tb-card tr{border-color:#1E2A3D;background:#101826}
+  body[data-theme=dark] table.tb-card tr>.tb-h,body[data-theme=dark] table.tb-card tr.tot{border-color:#1E2A3D!important}
+  body[data-theme=dark] table.tb-card tr.tot{border-color:#DC2626!important}
+}
 </style>
 </head>
 <body>
@@ -5213,6 +5230,35 @@ ovInit(); renderOvBrand(); renderOver(); renderOverKho(); renderGrowth(); render
 renderLs(); renderSoSanh(); renderSanPham(); renderDongTien(); renderCu(); renderCtkm(); setupFilter(); applyFilter(); setupTheme(); if (window.Chart) Chart.defaults.font.family = getComputedStyle(document.documentElement).getPropertyValue('--app-font'); navInit(); if (typeof ktInit === 'function') ktInit(); if (typeof mktInit === 'function') { const g = document.createElement('div'); document.getElementById('t-mkt').appendChild(g); mktInit(g); const h = location.hash.slice(1); if (/^pkd|^mkt\/kd/.test(h)) show(h); else window.mktChe('mkt', document.getElementById('t-mkt')); }
 gomGhiChu();
 show(location.hash.slice(1));
+})();
+/* bảng ≥4 cột: gắn nhãn cột cho từng ô để điện thoại hiện dạng thẻ */
+(function () {
+  function the(t) {
+    if (t.closest('.mk')) return;
+    const hr = (t.tHead && t.tHead.rows[0]) || [...t.rows].find(r => r.querySelector('th') && !r.querySelector('td'));
+    if (!hr || hr.cells.length < 4) { t.classList.remove('tb-card'); return; }
+    const nhan = [...hr.cells].map(c => c.textContent.trim().replace(/\s+/g, ' '));
+    const sp = t.classList.contains('sp-tbl'), hIdx = sp ? 1 : 0;
+    hr.classList.add('tb-hr');
+    for (const r of t.rows) {
+      if (r === hr || r.parentElement.tagName === 'THEAD') continue;
+      const cs = [...r.cells];
+      if (cs.length === 1) { cs[0].classList.add('tb-h'); continue; }
+      let i = 0;
+      cs.forEach(c => {
+        if (i === hIdx) c.classList.add('tb-h');
+        else if (sp && i === 0) c.classList.add('tb-x');
+        else if (nhan[i]) c.setAttribute('data-l', nhan[i]);
+        i += c.colSpan || 1;
+      });
+    }
+    t.classList.add('tb-card');
+    const w = t.parentElement; if (w && (w.classList.contains('wrap') || w.classList.contains('tbl-wrap'))) w.classList.add('tb-wrapc');
+  }
+  let hen = 0;
+  function quet() { hen = 0; document.querySelectorAll('.wrap>table,.tbl-wrap>table,table.sp-tbl').forEach(the); }
+  quet();
+  new MutationObserver(() => { if (!hen) hen = requestAnimationFrame(quet); }).observe(document.body, { childList: true, subtree: true });
 })();
 </script>
 <script type="text/plain" id="kt-lib">/*!
