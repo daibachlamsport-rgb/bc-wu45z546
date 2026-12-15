@@ -1808,7 +1808,8 @@ function renderDongTien(){
   const giao = ng('giao'), hoan = ng('hoan');
   const ttVi = T ? T.daQT.tienDon + T.daQT.dieuChinh : null;
   $('#dt-kpis').innerHTML = [
-    bigCard('Tiền nhập hàng từ NCC', SH(sumK(nhapNcc) - sumK(traNcc)), `01–${dm}${GC ? ' theo ngày ghi chú trên phiếu' : ''} · trả NCC ${SH(sumK(traNcc))}`, ''),
+    // 15/12/2026 anh: ô này là CẢ 2 KHO – ghi rõ cộng 2 kho và tách từng kho cho dễ đối chiếu
+    bigCard('Tiền nhập hàng từ NCC · cả 2 kho', SH(sumK(nhapNcc) - sumK(traNcc)), `nhập ${SH(sumK(nhapNcc))} − trả NCC ${SH(sumK(traNcc))} · ${kho.map(k => (/AN KH/i.test(k.ten) ? 'An Khánh' : /ĐÔNG ANH|DONG ANH/i.test(k.ten) ? 'Đông Anh' : k.ten) + ' ' + SH((nhapNcc(k) || 0) - (traNcc(k) || 0))).join(' · ')} · 01–${dm}${GC ? ' theo ngày ghi chú trên phiếu' : ''}`, ''),
     T ? bigCard('TikTok đã trả vào ví', SH(ttVi), `tiền đơn ${SH(T.daQT.tienDon)} − quảng cáo ${SH(-T.daQT.quangCao)}`, '') : '',
     T ? bigCard('TikTok chưa quyết toán', SH(T.chuaQT.tien), `${spNum(T.chuaQT.soGiaoDich)} giao dịch · số TikTok ước tính`, '') : '',
     N ? bigCard('Hàng đang giao + đang hoàn', SH(giao[1] + hoan[1]), `${spNum(giao[0])} đơn đang giao · ${spNum(hoan[0])} đơn đang hoàn, chưa về kho`, '') : ''
