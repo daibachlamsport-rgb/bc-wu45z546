@@ -1048,6 +1048,48 @@ window.__HUY__ = {
   }
   if (document.body) batDau(); else document.addEventListener('DOMContentLoaded', batDau);
 })();
+
+/* tự cập nhật: so mã bản đang chạy với bản trên mạng, có bản mới thì tải lại */
+(function () {
+  var BAN = '1797312673701', moLuc = Date.now(), dangXem = false;
+  if (!/^\d+$/.test(BAN) || location.protocol === 'file:') return;
+  function banTrenMang() {
+    return fetch(location.pathname + '?ban=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.text() : ''; })
+      .then(function (t) { var m = t.match(/var BAN = '(\d+)'/); return m ? m[1] : ''; })
+      .catch(function () { return ''; });
+  }
+  function dangGo() {
+    var a = document.activeElement;
+    return a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable);
+  }
+  function taiMoi(b) {
+    try { if (sessionStorage.getItem('ban-da-tai') === b) { location.reload(); return; } sessionStorage.setItem('ban-da-tai', b); } catch (x) {}
+    location.replace(location.pathname + '?v=' + b + location.hash);
+  }
+  function baoBanMoi(b) {
+    if (document.getElementById('ban-moi')) return;
+    var d = document.createElement('button');
+    d.id = 'ban-moi'; d.dataset.b = b; d.type = 'button'; d.className = 'no-ic';
+    d.textContent = 'Có bản mới – bấm để cập nhật';
+    d.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9999;background:#DC2626;color:#fff;border:0;border-radius:999px;padding:12px 20px;font:600 14px/1 var(--app-font,system-ui);box-shadow:0 8px 24px rgba(0,0,0,.25);cursor:pointer';
+    d.onclick = function () { taiMoi(d.dataset.b); };
+    document.body.appendChild(d);
+  }
+  function kiemTra() {
+    if (dangXem) return; dangXem = true;
+    banTrenMang().then(function (b) {
+      dangXem = false;
+      if (!b || b === BAN || Number(b) < Number(BAN)) return;
+      var daTai = ''; try { daTai = sessionStorage.getItem('ban-da-tai'); } catch (x) {}
+      if (Date.now() - moLuc < 8000 && !dangGo() && daTai !== b) taiMoi(b);
+      else baoBanMoi(b);
+    });
+  }
+  setTimeout(kiemTra, 1500);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') kiemTra(); });
+  setInterval(function () { if (document.visibilityState === 'visible') kiemTra(); }, 10 * 60 * 1000);
+})();
 </script>
 <script>
 (function(){
