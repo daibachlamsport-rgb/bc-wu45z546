@@ -207,7 +207,7 @@ body .mk label:has(>input[type=checkbox]){display:flex;align-items:center;gap:10
 
 /* tự cập nhật: so mã bản đang chạy với bản trên mạng, có bản mới thì tải lại */
 (function () {
-  var BAN = '1797467049829', moLuc = Date.now(), dangXem = false;
+  var BAN = '1797467594823', moLuc = Date.now(), dangXem = false;
   if (!/^\d+$/.test(BAN) || location.protocol === 'file:') return;
   function banTrenMang() {
     return fetch(location.pathname + '?ban=' + Date.now(), { cache: 'no-store' })
@@ -1887,7 +1887,7 @@ body .mk label:has(>input[type=checkbox]){display:flex;align-items:center;gap:10
       ${muc(2, 'Thời gian thực hiện', `từ ${kdGioChu(d.tu)} đến ${kdGioChu(d.den)}.`)}
       ${muc(3, 'Kênh áp dụng', esc(k.join('; ')) + (d.kenhKhac ? '; ' + esc(d.kenhKhac) : '') + '. Chương trình không áp dụng trên các kênh không nêu tại mục này.')}
       ${(d.nd || []).length > 1 ? `<p class="j"><b>4. Hình thức khuyến mại:</b></p>${d.nd.map((n, i) => `<p class="j">${'abcdefghij'[i]}) ${n.ten ? esc(n.ten) + ' – ' : ''}áp dụng ${esc((n.kenh && n.kenh.length ? n.kenh : d.kenh || []).map(x => KD_KENH_TB[x]).join(', '))}${n.th && n.th.length ? ', thương hiệu ' + esc(n.th.join(', ')) : ''}: ${esc(String(n.ht || '').replace(/[.;\s]+$/, '')).replace(/\n/g, '<br>')}${n.sp ? '; hàng áp dụng: ' + esc(String(n.sp).replace(/[.;\s]+$/, '')) : ''}.</p>`).join('')}` : muc(4, 'Hình thức khuyến mại', esc(d.ctA).replace(/\n/g, '<br>'))}
-      ${muc(5, 'Hàng hóa áp dụng', (th ? 'sản phẩm thương hiệu ' + esc(th) + (d.thKhac ? ' (' + esc(d.thKhac) + ')' : '') + '. ' : '') + esc(d.ctB || '') + (p.dmLink ? ' Chi tiết theo Phụ lục danh mục hàng hóa kèm theo Thông báo này.' : ''))}
+      ${muc(5, 'Hàng hóa áp dụng', d.hh ? esc(d.hh).replace(/\n/g, '<br>') : (th ? 'sản phẩm thương hiệu ' + esc(th) + (d.thKhac ? ' (' + esc(d.thKhac) + ')' : '') + '. ' : '') + esc(d.ctB || '') + (p.dmLink ? ' Chi tiết theo Phụ lục danh mục hàng hóa kèm theo Thông báo này.' : ''))}
       ${muc(6, 'Khách hàng áp dụng', ((d.khach || ['tatca']).indexOf('tatca') >= 0 || !(d.khach || []).length ? 'khách hàng mua hàng qua các kênh nêu tại mục 3' : esc(d.khach.map(k => ({ moi: 'khách hàng mới', cu: 'khách hàng đã mua hàng của Công ty', si: 'đại lý, khách mua sỉ', ctv: 'cộng tác viên' })[k] || k).join(', ')) + ' mua hàng qua các kênh nêu tại mục 3') + ' trong thời gian thực hiện chương trình.')}
       ${qua ? `<p class="j"><b>${so()}. Quà tặng:</b></p>${qua}` : ''}
       <p class="j"><b>${so()}. Điều kiện áp dụng:</b></p>
