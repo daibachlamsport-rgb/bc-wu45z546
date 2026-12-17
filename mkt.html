@@ -207,7 +207,7 @@ body .mk label:has(>input[type=checkbox]){display:flex;align-items:center;gap:10
 
 /* tự cập nhật: so mã bản đang chạy với bản trên mạng, có bản mới thì tải lại */
 (function () {
-  var BAN = '1797465661895', moLuc = Date.now(), dangXem = false;
+  var BAN = '1797466740543', moLuc = Date.now(), dangXem = false;
   if (!/^\d+$/.test(BAN) || location.protocol === 'file:') return;
   function banTrenMang() {
     return fetch(location.pathname + '?ban=' + Date.now(), { cache: 'no-store' })
@@ -1866,6 +1866,8 @@ body .mk label:has(>input[type=checkbox]){display:flex;align-items:center;gap:10
   // 12/12 anh: In THÔNG BÁO KHUYẾN MẠI đúng mẫu công ty (thể thức NĐ 30/2020: Times New Roman 14, lề 20-15-20-30 mm) – tự điền từ phiếu đã duyệt
   const KD_KENH_TB = { zalo: 'kênh Zalo bán hàng của Công ty', facebook: 'Fanpage Facebook bán hàng của Công ty', buon: 'bán buôn (đại lý, khách sỉ)', ctv: 'cộng tác viên của Công ty', le: 'quầy bán lẻ tại kho An Khánh' };
   const kdGioChu = s => { if (!s) return '…'; const [n, g] = s.split('T'), [y, m, d] = n.split('-'), [h, mi] = (g || '00:00').split(':'); return `${h} giờ ${mi} phút ngày ${d} tháng ${m} năm ${y}`; };
+  // 17/12 anh: phụ lục in gọn, không in đường link dài; bỏ đuôi file, chữ 'link'
+  const kdTenPl = t => String(t || '').replace(/\.(xlsx?|csv|pdf|docx?)$/i, '').replace(/^KM\d+\s*-\s*/i, '').replace(/^link( danh mục)?$/i, '').replace(/PHU LUC/gi, 'Phụ lục').replace(/DANH MUC MA/gi, 'danh mục mã').trim();
   const kdNgayChu = s => { const [y, m, d] = String(s || kdVnNow()).slice(0, 10).split('-'); return `ngày ${d} tháng ${m} năm ${y}`; };
   function kdInTbMau(p) {
     if (!p || !p.soTb) { flash('Chỉ in Thông báo khi phiếu đã được Giám đốc duyệt', false); return; }
@@ -1900,7 +1902,7 @@ body .mk label:has(>input[type=checkbox]){display:flex;align-items:center;gap:10
       <p class="j">c) Kế toán hạch toán khoản giảm giá${qua ? ', quà tặng' : ''} theo quy định.</p>
       <p class="j">Công ty thông báo để các bộ phận liên quan và khách hàng biết, thực hiện./.</p>
       <table class="ky"><tr><td><b><i>Nơi nhận:</i></b><br><span class="t11">- Phòng Kinh doanh;<br>- Kho An Khánh;<br>- Phòng Marketing;<br>- Kế toán;<br>- Lưu: VT.</span></td><td class="c"><b>GIÁM ĐỐC</b></td></tr></table>
-      ${p.dmLink ? `<p class="pl"><b>PHỤ LỤC:</b> Danh mục hàng hóa khuyến mại – ${esc(p.dmTen || '')} (${esc(p.dmLink)})</p>` : ''}`;
+      ${p.dmLink ? `<p class="pl"><b>PHỤ LỤC:</b> Danh mục hàng hóa khuyến mại kèm theo Thông báo số ${esc(p.soTb)}${kdTenPl(p.dmTen) ? ' – ' + esc(kdTenPl(p.dmTen)) : ''} (gửi kèm bản điện tử).</p>` : ''}`;
     const css = `@page{size:A4;margin:20mm 15mm 20mm 30mm}body{font-family:"Times New Roman",Times,serif;font-size:14pt;color:#000;margin:0;line-height:1.15}
       table.hd{width:100%;border-collapse:collapse;margin-left:-0.7cm;width:calc(100% + .7cm)}table.hd td{text-align:center;vertical-align:top;font-size:12pt;padding:0}table.hd td:first-child{width:43%}
       .t13{font-size:13pt}.t11{font-size:11pt}.ln1{width:2.5cm;border-top:1px solid #000;margin:2px auto 6px}.ln2{width:5.6cm;border-top:1px solid #000;margin:2px auto 6px}.ln3{width:3.5cm;border-top:1px solid #000;margin:2px auto 12px}
