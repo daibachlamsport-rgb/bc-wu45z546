@@ -1838,7 +1838,7 @@ const KQ_O = [ // [khóa, nhãn, gợi ý]
   ['ccdc', 'Phân bổ công cụ, thi công An Khánh', 'Để trống = số tháng trước'],
   ['cpbhDa', 'Chi phí bán hàng Đông Anh', 'Để trống = tổng Chi phí vận hành kho ĐA'],
   ['gvDa', 'Giá vốn Đông Anh (ghi đè)', 'Để trống = giá vốn Nhanh'],
-  ['thueTndn', 'Thuế TNDN (%)', 'Để trống = 20']];
+  ['thueTndn', 'Thuế TNDN (%)', 'Để trống = 20. Cty đang được miễn 3 năm đầu, vẫn tính 20% để dự kiến số phải nộp (anh + chị Hoa chốt 17/12/2026); An Khánh và Đông Anh cùng 20%']];
 
 async function ktKqTai(){
   if (!window.bcApi) { KT_KQ.loi = 'Phần nhập tay cần đăng nhập app chính (link app Đại Bách Lâm).'; KT_KQ.nhap = {}; return; }
@@ -1887,7 +1887,7 @@ function ktKqBang(R){
   const cot = [...KQ_KENH.map(k => [k === 'Tiktok' ? 'TikTok' : k === 'Kênh khác' ? 'Kênh khác' : k, R.K[k]]), ['Tổng An Khánh', R.T], ['Đông Anh', R.DA]];
   const H = [['dt', '1. Doanh thu trước thuế'], ['gt', '2. Hàng bán trả lại'], ['dtt', '3. Doanh thu thuần', 1], ['gv', '4. Giá vốn'], ['lng', '5. Lợi nhuận gộp', 1], ['cpbh', '6. Chi phí bán hàng'],
     ['san', '7. Phí sàn (gồm thuế nhà thầu)'], ['qc', '7.1 Quảng cáo'], ['thuong', '8. Thưởng doanh số ngoài sàn'], ['cpk', '9. Chi phí khác'], ['lnkd', '10. Lợi nhuận hoạt động KD', 1], ['tn', '11. Thu nhập khác'],
-    ['lntt', '12. Lợi nhuận trước thuế', 2], ['tndn', '13. Thuế TNDN'], ['lnst', '14. Lợi nhuận sau thuế', 1], ['ccdc', '15. Phân bổ công cụ, thi công'], ['conLai', '16. Lợi nhuận còn lại', 2]];
+    ['lntt', '12. Lợi nhuận trước thuế', 2], ['tndn', '13. Thuế TNDN dự kiến (nếu không được miễn)'], ['lnst', '14. Lợi nhuận sau thuế', 1], ['ccdc', '15. Phân bổ công cụ, thi công'], ['conLai', '16. Lợi nhuận còn lại', 2]];
   const o = (x, f) => `<td style="text-align:right;font-variant-numeric:tabular-nums;${x[f] < 0 ? 'color:var(--red,#DC2626)' : ''}">${ktSo(x[f])}</td>`;
   return `<div class="wrap"><table class="kq-bang"><tr><th>Chỉ tiêu (đồng)</th>${cot.map(c => `<th style="text-align:right">${ktEsc(c[0])}</th>`).join('')}</tr>
     ${H.map(([f, t, d]) => `<tr class="${d === 2 ? 'kq-dam kq-hl' : d ? 'kq-dam' : ''}"><td>${t}</td>${cot.map(c => o(c[1], f)).join('')}</tr>`).join('')}
