@@ -211,7 +211,7 @@ body .mk label:has(>input[type=checkbox]){display:flex;align-items:center;gap:10
 
 /* tự cập nhật: so mã bản đang chạy với bản trên mạng, có bản mới thì tải lại */
 (function () {
-  var BAN = '1797657396050', moLuc = Date.now(), dangXem = false;
+  var BAN = '1797668384457', moLuc = Date.now(), dangXem = false;
   if (!/^\d+$/.test(BAN) || location.protocol === 'file:') return;
   function banTrenMang() {
     return fetch(location.pathname + '?ban=' + Date.now(), { cache: 'no-store' })
@@ -1393,7 +1393,7 @@ body .mk label:has(>input[type=checkbox]){display:flex;align-items:center;gap:10
     const ids = Object.keys(k.nguoi);
     const xl = (d, x) => d == null ? '<span class="mk-n">chưa đủ số</span>' : !x ? chip('Tạm ' + d + ' điểm · xếp loại khi hết tháng', '') : chip(d + ' điểm · ' + x, x === 'A' ? 'ok' : x === 'B' ? 'ok' : x === 'C' ? 'w' : 'r');
     const tt = t => t === 'tự động' ? chip('Tự động', 'ok') : t === 'một phần' ? chip('Một phần', 'w') : chip(t, '');
-    let h = `<div class="mk-card"><h3>🎯 KPI ${locT || ('tháng ' + esc(k.thang.slice(5)) + '/' + esc(k.thang.slice(0, 4)))} <span class="r mk-n" style="font-weight:400">${k.daChot ? 'Tháng đã kết thúc · số liệu cả tháng' : `số liệu đến ${ddmm(k.asOf)} · tiến độ tháng ${k.tienDoNgay}%`}</span></h3>
+    let h = `<div class="mk-card"><h3>🎯 KPI ${locT || ('tháng ' + esc(k.thang.slice(5)) + '/' + esc(k.thang.slice(0, 4)))} <span class="r mk-n" style="font-weight:400">${k.daChot ? 'Tháng đã kết thúc · số liệu cả tháng' : `số liệu đến ${ddmm(k.asOf)} · tiến độ tháng ${k.tienDoNgay}%${k.at ? ' · chấm lại lúc ' + new Date(k.at).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) + ' (30 phút/lần, T2–T7 8:30–17:30)' : ''}`}</span></h3>
       <p class="mk-n" style="margin:0">${k.chayThu ? chip('Chạy thử – chưa gắn thưởng', 'w') + ' ' : ''}${esc(k.thang_diem)}</p>
       <div class="mk-grid" style="margin-top:8px">${ids.map(id => { const p = k.nguoi[id]; return `<div class="mk-k"><small>${esc(p.ten)}</small><b>${p.diem != null ? p.diem : '–'}</b><small>${p.xepLoai ? 'Xếp loại ' + p.xepLoai + ' · ' : 'Điểm tạm · '}tính trên ${p.trongSoCoSo}% trọng số có số liệu</small></div>`; }).join('')}
       <div class="mk-k"><small>Điểm chung phòng</small><b>${k.phong && k.phong.diem != null ? k.phong.diem : '–'}</b><small>${k.phong && k.phong.xepLoai ? 'Xếp loại ' + k.phong.xepLoai : k.phong && k.phong.diem != null ? 'Điểm tạm – xếp loại khi hết tháng' : 'chưa đủ số'}</small></div></div>
