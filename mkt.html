@@ -211,7 +211,7 @@ body .mk label:has(>input[type=checkbox]){display:flex;align-items:center;gap:10
 
 /* tự cập nhật: so mã bản đang chạy với bản trên mạng, có bản mới thì tải lại */
 (function () {
-  var BAN = '1797654884357', moLuc = Date.now(), dangXem = false;
+  var BAN = '1797656899254', moLuc = Date.now(), dangXem = false;
   if (!/^\d+$/.test(BAN) || location.protocol === 'file:') return;
   function banTrenMang() {
     return fetch(location.pathname + '?ban=' + Date.now(), { cache: 'no-store' })
@@ -1167,10 +1167,24 @@ body .mk label:has(>input[type=checkbox]){display:flex;align-items:center;gap:10
       <div class="mk-wrap" style="margin-top:8px"><table><tr><th>Ngày</th><th>Đơn</th><th>Hủy</th><th>Doanh số</th><th>Google</th><th>AI</th><th>Trực tiếp</th><th>Khác</th><th>Chi QC</th><th>Nhấp</th><th>Hiển thị</th></tr>${md.map(x => `<tr><td>${dm(x.d)}</td><td><b>${x.don || ''}</b></td><td>${x.huy || ''}</td><td>${x.ds ? trd(x.ds) : ''}</td><td>${x.nguon.google || ''}</td><td>${x.nguon.ai || ''}</td><td>${x.nguon.truc || ''}</td><td>${(x.nguon.khac || 0) + (x.nguon.facebook || 0) + (x.nguon.tiktok || 0) || ''}</td><td>${x.gg ? trd(x.gg.cost) : ''}</td><td>${x.gg ? so(x.gg.clicks) : ''}</td><td>${x.gg ? so(x.gg.impr) : ''}</td></tr>`).join('')}</table></div>
       ${(M.trangDen || []).length ? `<p class="mk-n" style="margin-top:8px">Trang khách vào đầu tiên (đơn tháng này): ${M.trangDen.slice(0, 5).map(x => `<a href="https://mixsport.vn${esc(x.trang)}" target="_blank" rel="noopener">${esc(x.trang)}</a> (${x.don})`).join(' · ')}</p>` : ''}</div>`;
     }
-    // 19/12/2026 anh: SEO & GEO – đang đo được gì / còn thiếu gì
-    h += `<div class="mk-card"><h3>SEO &amp; GEO – hiệu quả tìm kiếm tự nhiên</h3><ul class="mk-n" style="margin:0;padding-left:18px">
-      <li><b>Đã đo:</b> đơn có nguồn Google (gồm quảng cáo + Shopping miễn phí + tìm kiếm tự nhiên), đơn có nguồn trợ lý AI (GEO: ChatGPT, Gemini, Perplexity, Copilot…), trang khách vào đầu tiên, lượt nhấp Shopping miễn phí 28 ngày (Merchant Center Li-Ning).</li>
-      <li><b>Chưa đo:</b> lượt hiển thị / nhấp / vị trí trung bình trên Google tìm kiếm tự nhiên và từ khóa khách tìm – cần Google Search Console cho liningvietnam.com.vn và mixsport.vn (chưa kết nối). Lượt truy cập web (phiên, nguồn) – cần Google Analytics 4 đọc hằng ngày.</li></ul></div>`;
+    // 19/12/2026 anh: SEO & GEO – Google Search Console (tìm kiếm tự nhiên) + AI tạo sinh trên Google + khách từ trợ lý AI
+    const G = w.gsc && w.gsc.web;
+    if (G) {
+      const kh = x => x && x.khoang ? x.khoang.map(d => d.replace(/ tháng /, '/').replace(/, \d{4}/, '')).join('–') : '';
+      const ctr = x => x && x.hienThi ? pct1(x.nhap, x.hienThi) : '–';
+      const o1 = (ten, x, y) => `<div class="mk-k"><small>${ten}</small><b>${so(x && x.hienThi)}</b><small>hiển thị · ${so(x && x.nhap)} lượt nhấp · CTR ${ctr(x)}${x && x.viTri ? ' · vị trí TB ' + esc(x.viTri) : ''}${y ? '<br>' + y : ''}</small></div>`;
+      h += `<div class="mk-card"><h3>SEO &amp; GEO – Google tìm kiếm tự nhiên <span class="r mk-n" style="font-weight:400">Search Console · đọc ${esc(w.gsc.docLuc || '')} · Google trễ 2 ngày</span></h3>`;
+      for (const [k, ten, dom] of [['lining', 'liningvietnam.com.vn', 'liningvietnam.com.vn'], ['mix', 'mixsport.vn', 'mixsport.vn']]) {
+        const v = G[k]; if (!v) continue;
+        h += `<h4 style="margin:10px 0 6px;font-size:14px">${ten}</h4><div class="mk-grid" style="margin:0">
+          ${o1('28 ngày (' + kh(v.d28) + ')', v.d28)}${o1('7 ngày (' + kh(v.d7) + ')', v.d7)}${o1('Trong AI của Google – 28 ngày (GEO)', v.ai28, 'AI Overviews / Chế độ AI có dẫn link web')}
+          <div class="mk-k"><small>Đơn từ trợ lý AI tháng này (GEO)</small><b>${so(k === 'lining' ? th.donAI : ((w.mix && w.mix.thang[ym]) || {}).donAI)} đơn</b><small>ChatGPT, Gemini, Perplexity, Copilot…</small></div></div>
+          ${(v.d28.truyVan || []).length ? `<div class="mk-wrap" style="margin-top:8px"><table><tr><th>Từ khóa khách tìm (28 ngày)</th><th>Hiển thị</th><th>Nhấp</th><th>CTR</th><th>Vị trí TB</th></tr>${v.d28.truyVan.slice(0, 10).map(q => `<tr><td>${esc(q.q)}</td><td>${so(q.hienThi)}</td><td>${so(q.nhap)}</td><td>${esc(q.ctr || '')}</td><td>${esc(q.viTri || '')}</td></tr>`).join('')}</table></div>` : ''}`;
+      }
+      h += `<p class="mk-n">Hiển thị = số lần web xuất hiện trên Google (không tính quảng cáo). Vị trí TB càng nhỏ càng tốt (1 = đầu trang). Từ khóa CTR thấp mà hiển thị cao → sửa tiêu đề/mô tả trang; từ khóa vị trí 5–15 → viết bài/blog để đẩy lên trang 1.</p></div>`;
+    } else {
+      h += `<div class="mk-card"><h3>SEO &amp; GEO</h3><p class="mk-n">Chưa có số Search Console (robot đọc mỗi sáng 06:45).</p></div>`;
+    }
     // 2. Google Ads
     const ns = g.nganSach;
     h += `<div class="mk-card"><h3>2. Quảng cáo Google Ads <span class="r mk-n" style="font-weight:400">tài khoản ${esc(g.taiKhoan || '')} · đọc ${esc(g.docLuc || '')}</span></h3><div class="mk-grid" style="margin:0">
