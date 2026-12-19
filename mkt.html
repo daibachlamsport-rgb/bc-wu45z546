@@ -211,7 +211,7 @@ body .mk label:has(>input[type=checkbox]){display:flex;align-items:center;gap:10
 
 /* tự cập nhật: so mã bản đang chạy với bản trên mạng, có bản mới thì tải lại */
 (function () {
-  var BAN = '1797651915064', moLuc = Date.now(), dangXem = false;
+  var BAN = '1797654884357', moLuc = Date.now(), dangXem = false;
   if (!/^\d+$/.test(BAN) || location.protocol === 'file:') return;
   function banTrenMang() {
     return fetch(location.pathname + '?ban=' + Date.now(), { cache: 'no-store' })
@@ -1143,7 +1143,34 @@ body .mk label:has(>input[type=checkbox]){display:flex;align-items:center;gap:10
       <div class="mk-k"><small>Doanh số đặt</small><b>${trd(th.ds)}</b><small>giá trị TB ${th.don ? dong(th.ds / th.don) : '–'}/đơn</small></div>
       <div class="mk-k"><small>Khách đến từ Google</small><b>${so(th.donGoogle)} đơn</b><small>${trd(th.dsGoogle)} · ${pct1(th.donGoogle, th.don)} số đơn</small></div>
       ${tt ? `<div class="mk-k"><small>Cùng kỳ tháng trước (1–${w.homNay.slice(8)})</small><b>${so(tt.cungKyDon)} đơn</b><small>${trd(tt.cungKyDs)} · cả T${ymT.slice(5)}: ${so(tt.don)} đơn / ${trd(tt.ds)}</small></div>` : ''}
+      ${th.donAI != null ? `<div class="mk-k"><small>Khách đến từ AI (GEO)</small><b>${so(th.donAI)} đơn</b><small>${trd(th.dsAI)} · ChatGPT, Gemini, Perplexity, Copilot…</small></div>` : ''}
     </div></div>`;
+    // 19/12/2026 anh: WEB MIXSPORT.VN (đơn Haravan + Google Ads 928-079-0191)
+    const M = w.mix;
+    if (M) {
+      const mt = M.thang[ym] || {}, mtT = ymT ? M.thang[ymT] : null, mg = M.gads || {}, mgt = mg.thang || {}, mDsQc = M.ngay.filter(x => x.d >= ym + '-01' && x.gg && x.gg.cost > 0).reduce((t, x) => t + (x.dsGoogle || 0), 0), mroas = mgt.cost ? mDsQc / mgt.cost : null;   // chỉ ngày có chạy QC (QC mixsport bắt đầu 18/12)
+      const md = M.ngay.slice(-14).reverse();
+      h += `<div class="mk-card"><h3>1b. Web mixsport.vn – tháng ${ym.slice(5)}/${ym.slice(0, 4)}${M.loiHv ? ' <span style="color:#DC2626;font-weight:400">· chưa đọc được Haravan: ' + esc(M.loiHv) + '</span>' : ''}</h3><div class="mk-grid" style="margin:0">
+        <div class="mk-k"><small>Đơn hợp lệ</small><b>${so(mt.don)}</b><small>hủy ${so(mt.huy)}</small></div>
+        <div class="mk-k"><small>Doanh số đặt</small><b>${trd(mt.ds)}</b><small>giá trị TB ${mt.don ? dong(mt.ds / mt.don) : '–'}/đơn</small></div>
+        <div class="mk-k"><small>Khách đến từ Google</small><b>${so(mt.donGoogle)} đơn</b><small>${trd(mt.dsGoogle)} · ${pct1(mt.donGoogle, mt.don)} số đơn</small></div>
+        <div class="mk-k"><small>Khách đến từ AI (GEO)</small><b>${so(mt.donAI)} đơn</b><small>${trd(mt.dsAI)}</small></div>
+        ${mtT ? `<div class="mk-k"><small>Cùng kỳ tháng trước (1–${w.homNay.slice(8)})</small><b>${so(mtT.cungKyDon)} đơn</b><small>${trd(mtT.cungKyDs)} · cả T${ymT.slice(5)}: ${so(mtT.don)} đơn / ${trd(mtT.ds)}</small></div>` : ''}
+      </div>
+      <h4 style="margin:12px 0 6px;font-size:14px">Google Ads mixsport <span class="mk-n" style="font-weight:400">tài khoản ${esc(mg.taiKhoan || '')} · số đến ${mg.docNgay ? dm(mg.docNgay) : '–'}</span></h4><div class="mk-grid" style="margin:0">
+        <div class="mk-k"><small>Chi phí tháng</small><b>${trd(mgt.cost)}</b><small>TB 7 ngày ${dong(mg.chiTB7)}/ngày</small></div>
+        <div class="mk-k"><small>Lượt nhấp / hiển thị</small><b>${so(mgt.clicks)}</b><small>${so(mgt.impr)} hiển thị · CTR ${pct1(mgt.clicks, mgt.impr)} · ${mgt.clicks ? dong(mgt.cost / mgt.clicks) : '–'}/nhấp</small></div>
+        <div class="mk-k"><small>Chuyển đổi Ads tự ghi</small><b>${so(mgt.conv)}</b><small>giá trị ${trd(mgt.convValue)}</small></div>
+        <div class="mk-k"><small>ROAS ước tính</small><b>${mroas != null ? mroas.toLocaleString('vi-VN', { maximumFractionDigits: 1 }) : '–'}</b><small>đơn từ Google ${trd(mDsQc)} trong các ngày có chạy QC ÷ chi phí</small></div>
+        <div class="mk-k"><small>Số dư (trả trước)</small><b style="color:${mg.soNgayConTien != null && mg.soNgayConTien < 5 ? '#DC2626' : 'inherit'}">${trd(mg.soDu)}</b><small>${mg.soNgayConTien != null ? 'đủ khoảng ' + mg.soNgayConTien + ' ngày' : ''}</small></div>
+      </div>${mg.trangThai ? `<p class="mk-n">${esc(mg.trangThai)}</p>` : ''}
+      <div class="mk-wrap" style="margin-top:8px"><table><tr><th>Ngày</th><th>Đơn</th><th>Hủy</th><th>Doanh số</th><th>Google</th><th>AI</th><th>Trực tiếp</th><th>Khác</th><th>Chi QC</th><th>Nhấp</th><th>Hiển thị</th></tr>${md.map(x => `<tr><td>${dm(x.d)}</td><td><b>${x.don || ''}</b></td><td>${x.huy || ''}</td><td>${x.ds ? trd(x.ds) : ''}</td><td>${x.nguon.google || ''}</td><td>${x.nguon.ai || ''}</td><td>${x.nguon.truc || ''}</td><td>${(x.nguon.khac || 0) + (x.nguon.facebook || 0) + (x.nguon.tiktok || 0) || ''}</td><td>${x.gg ? trd(x.gg.cost) : ''}</td><td>${x.gg ? so(x.gg.clicks) : ''}</td><td>${x.gg ? so(x.gg.impr) : ''}</td></tr>`).join('')}</table></div>
+      ${(M.trangDen || []).length ? `<p class="mk-n" style="margin-top:8px">Trang khách vào đầu tiên (đơn tháng này): ${M.trangDen.slice(0, 5).map(x => `<a href="https://mixsport.vn${esc(x.trang)}" target="_blank" rel="noopener">${esc(x.trang)}</a> (${x.don})`).join(' · ')}</p>` : ''}</div>`;
+    }
+    // 19/12/2026 anh: SEO & GEO – đang đo được gì / còn thiếu gì
+    h += `<div class="mk-card"><h3>SEO &amp; GEO – hiệu quả tìm kiếm tự nhiên</h3><ul class="mk-n" style="margin:0;padding-left:18px">
+      <li><b>Đã đo:</b> đơn có nguồn Google (gồm quảng cáo + Shopping miễn phí + tìm kiếm tự nhiên), đơn có nguồn trợ lý AI (GEO: ChatGPT, Gemini, Perplexity, Copilot…), trang khách vào đầu tiên, lượt nhấp Shopping miễn phí 28 ngày (Merchant Center Li-Ning).</li>
+      <li><b>Chưa đo:</b> lượt hiển thị / nhấp / vị trí trung bình trên Google tìm kiếm tự nhiên và từ khóa khách tìm – cần Google Search Console cho liningvietnam.com.vn và mixsport.vn (chưa kết nối). Lượt truy cập web (phiên, nguồn) – cần Google Analytics 4 đọc hằng ngày.</li></ul></div>`;
     // 2. Google Ads
     const ns = g.nganSach;
     h += `<div class="mk-card"><h3>2. Quảng cáo Google Ads <span class="r mk-n" style="font-weight:400">tài khoản ${esc(g.taiKhoan || '')} · đọc ${esc(g.docLuc || '')}</span></h3><div class="mk-grid" style="margin:0">
@@ -1160,7 +1187,7 @@ body .mk label:has(>input[type=checkbox]){display:flex;align-items:center;gap:10
     h += `<div class="mk-card"><h3>3. Google Merchant Center (sản phẩm trên Google Shopping)</h3>${mc ? `<div class="mk-grid" style="margin:0"><div class="mk-k"><small>SP được duyệt</small><b>${so(mc.duyet)}</b></div><div class="mk-k"><small>Bị từ chối</small><b style="color:${mc.tuChoi ? '#DC2626' : 'inherit'}">${so(mc.tuChoi)}</b><small>đang xét ${so(mc.dangXet)}</small></div><div class="mk-k"><small>Lượt nhấp 28 ngày</small><b>${so(mc.nhap28)}</b></div></div>${(mc.luuY || []).length ? '<ul class="mk-n">' + mc.luuY.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : ''}<p class="mk-n">Đọc lúc ${esc(mc.docLuc || '')}.</p>` : '<p class="mk-n">Chưa có số Merchant Center.</p>'}</div>`;
     // 4. Theo ngày
     const ds = w.ngay.slice(-31).reverse();
-    h += `<div class="mk-card"><h3>4. Theo ngày (31 ngày gần nhất)</h3><div class="mk-wrap"><table><tr><th>Ngày</th><th>Đơn web</th><th>Hủy</th><th>Doanh số</th><th>Google</th><th>Facebook</th><th>Trực tiếp</th><th>Khác</th><th>Chi QC Google</th><th>Nhấp</th><th>Hiển thị</th><th>CĐ Ads</th><th>SP mới lên web</th></tr>${ds.map(x => { const q = x.gg; return `<tr><td>${dm(x.d)}</td><td><b>${x.don || ''}</b></td><td>${x.huy || ''}</td><td>${x.ds ? trd(x.ds) : ''}</td><td>${x.nguon.google || ''}</td><td>${x.nguon.facebook || ''}</td><td>${x.nguon.truc || ''}</td><td>${(x.nguon.khac + x.nguon.tiktok) || ''}</td><td>${q ? trd(q.cost) : ''}</td><td>${q ? so(q.clicks) : ''}</td><td>${q ? so(q.impr) : ''}</td><td>${q && q.conv ? so(q.conv) : ''}</td><td>${x.spMoiWeb || ''}</td></tr>`; }).join('')}</table></div><p class="mk-n">Ô trống = 0 hoặc chưa có số (Google Ads đọc mỗi sáng, ngày hôm nay chưa có).</p></div>`;
+    h += `<div class="mk-card"><h3>4. Theo ngày (31 ngày gần nhất)</h3><div class="mk-wrap"><table><tr><th>Ngày</th><th>Đơn web</th><th>Hủy</th><th>Doanh số</th><th>Google</th><th>AI</th><th>Facebook</th><th>Trực tiếp</th><th>Khác</th><th>Chi QC Google</th><th>Nhấp</th><th>Hiển thị</th><th>CĐ Ads</th><th>SP mới lên web</th></tr>${ds.map(x => { const q = x.gg; return `<tr><td>${dm(x.d)}</td><td><b>${x.don || ''}</b></td><td>${x.huy || ''}</td><td>${x.ds ? trd(x.ds) : ''}</td><td>${x.nguon.google || ''}</td><td>${x.nguon.ai || ''}</td><td>${x.nguon.facebook || ''}</td><td>${x.nguon.truc || ''}</td><td>${(x.nguon.khac + x.nguon.tiktok) || ''}</td><td>${q ? trd(q.cost) : ''}</td><td>${q ? so(q.clicks) : ''}</td><td>${q ? so(q.impr) : ''}</td><td>${q && q.conv ? so(q.conv) : ''}</td><td>${x.spMoiWeb || ''}</td></tr>`; }).join('')}</table></div><p class="mk-n">Ô trống = 0 hoặc chưa có số (Google Ads đọc mỗi sáng, ngày hôm nay chưa có).</p></div>`;
     // 5. SP + trang
     h += `<div class="mk-grid"><div class="mk-card" style="margin:0"><h3>5. Sản phẩm bán trên web tháng này</h3><div class="mk-wrap"><table><tr><th>Sản phẩm</th><th>SL</th><th>Doanh số</th></tr>${(w.topSP || []).map(x => `<tr><td>${esc(x.ten)}</td><td>${so(x.sl)}</td><td>${trd(x.ds)}</td></tr>`).join('') || '<tr><td colspan="3">Chưa có</td></tr>'}</table></div></div>
       <div class="mk-card" style="margin:0"><h3>6. Trang khách vào đầu tiên (đơn tháng này)</h3><div class="mk-wrap"><table><tr><th>Trang</th><th>Đơn</th><th>Doanh số</th></tr>${(w.trangDen || []).map(x => `<tr><td><a href="https://liningvietnam.com.vn${esc(x.trang)}" target="_blank" rel="noopener">${esc(x.trang)}</a></td><td>${so(x.don)}</td><td>${trd(x.ds)}</td></tr>`).join('')}</table></div><p class="mk-n">Trang nào ra đơn nhiều → ưu tiên làm đẹp ảnh, giá, mô tả.</p></div></div>`;
