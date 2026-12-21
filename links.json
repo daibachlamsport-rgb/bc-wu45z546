@@ -1,5 +1,5 @@
 {
-    "capNhat":  "2026-12-21T15:08:51",
+    "capNhat":  "2026-12-21T15:10:52",
     "apps":  [
                  {
                      "id":  "ccut",
@@ -9,7 +9,7 @@
                  {
                      "id":  "live",
                      "ten":  "App LIVE",
-                     "url":  null
+                     "url":  "https://impact-chevy-electric-italiano.trycloudflare.com"
                  },
                  {
                      "id":  "video",
