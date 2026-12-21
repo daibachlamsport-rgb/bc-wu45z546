@@ -1,10 +1,10 @@
 {
-    "capNhat":  "2026-12-21T15:08:36",
+    "capNhat":  "2026-12-21T15:08:51",
     "apps":  [
                  {
                      "id":  "ccut",
                      "ten":  "C-Cut",
-                     "url":  null
+                     "url":  "https://playing-diana-presidential-expertise.trycloudflare.com"
                  },
                  {
                      "id":  "live",
