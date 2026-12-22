@@ -45,7 +45,7 @@ async function load() {
     const d = await r.json();
     document.getElementById('list').innerHTML = d.apps.map(a => {
       const i = INFO[a.id] || { ten: a.ten, mo: '' };
-      const ok = a.url && /^https:\/\/[a-z0-9-]+\.trycloudflare\.com\/?$/.test(a.url);
+      const ok = a.url && /^https:\/\/([a-z0-9-]+\.trycloudflare\.com|(live|ccut)\.daibachlam\.com\.vn)\/?$/.test(a.url);
       return ok
         ? `<a class="app on" href="${esc(a.url)}" target="_blank" rel="noopener"><div class="row"><span class="name">${esc(i.ten)}</span><span class="tag ok">● Đang chạy</span></div><div class="desc">${esc(i.mo)}</div><div class="go">Mở app →</div></a>`
         : `<div class="app"><div class="row"><span class="name">${esc(i.ten)}</span><span class="tag wait">● Đang khởi động lại</span></div><div class="desc">${esc(i.mo)}</div></div>`;
