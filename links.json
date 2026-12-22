@@ -1,15 +1,15 @@
 {
-    "capNhat":  "2026-12-22T16:16:51",
+    "capNhat":  "2026-12-22T16:18:51",
     "apps":  [
                  {
                      "id":  "ccut",
                      "ten":  "C-Cut",
-                     "url":  "https://diversity-emphasis-distinguished-pasta.trycloudflare.com"
+                     "url":  "https://ccut.daibachlam.com.vn"
                  },
                  {
                      "id":  "live",
                      "ten":  "App LIVE",
-                     "url":  null
+                     "url":  "https://pac-ultimate-oven-want.trycloudflare.com"
                  }
              ]
 }
