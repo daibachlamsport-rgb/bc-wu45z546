@@ -492,6 +492,7 @@ body .mk{--mk-font:var(--app-font);font-family:var(--app-font)}
 }
 #hd-phu .ht-t{width:100%;table-layout:fixed}#hd-phu .ht-t td,#hd-phu .ht-t th{white-space:normal;word-break:break-word;vertical-align:top}#hd-phu .ht-t td:first-child{width:42%}#hd-phu .ht-t td:nth-child(2){width:18%}.ht{margin-top:6px;font-size:13px;border-radius:10px;padding:6px 10px}.ht summary{cursor:pointer;font-weight:600}.ht-ok{background:rgba(22,163,74,.08)}.ht-loi{background:rgba(220,38,38,.08)}.ht ul{margin:6px 0 0;padding-left:18px}.ht li{margin:3px 0}.ht-t{margin-top:6px;border-collapse:collapse;font-size:12.5px}.ht-t td,.ht-t th{padding:2px 8px 2px 0;text-align:left}.ht-luc{color:var(--muted,#64748b);font-size:11.5px;margin-top:4px}
 .dl-bar{margin-top:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px}.dl-bar:empty{display:none}.dl-btn{display:inline-block;padding:4px 12px;border-radius:999px;border:1px solid var(--line,#d0d7e2);background:var(--card,#fff);color:inherit;text-decoration:none;font-weight:600}.dl-btn:hover{border-color:#dc2626;color:#dc2626}
+.pdf-xem{position:fixed;inset:0;z-index:10000;background:rgba(15,23,42,.6);display:flex;flex-direction:column;padding:24px 4vw}.pdf-xem-h{display:flex;gap:8px;align-items:center;background:var(--card,#fff);color:var(--ink,#0F172A);padding:10px 14px;border-radius:12px 12px 0 0;font-size:14px}.pdf-xem-h button{font:inherit;cursor:pointer}.pdf-xem iframe{flex:1;width:100%;border:0;background:#fff;border-radius:0 0 12px 12px}
 .card.kpi-bad{border-color:#FCA5A5;background:linear-gradient(180deg,#FEF2F2,#fff 70%);box-shadow:inset 4px 0 0 #DC2626}
 .card.kpi-bad .v{color:#B91C1C}
 .card.kpi-warn{border-color:#FCD34D;background:linear-gradient(180deg,#FFFBEB,#fff 70%);box-shadow:inset 4px 0 0 #D97706}
@@ -613,7 +614,7 @@ body[data-theme=dark] .ov-st th,body[data-theme=dark] .ov-st td{border-color:#1E
    Hợp đồng được ghép thành file Word NGAY TRÊN MÁY người dùng: thông tin nhân viên (CCCD, địa chỉ...) không gửi đi đâu và không lưu lại. */
 let KT = null; // dữ liệu kế toán sau khi mở khoá
 const KT_UI = { kho: 0, mo: {} };
-const ktTien = v => v == null || !isFinite(v) ? '—' : (Math.abs(v) >= 1e9 ? (v / 1e9).toFixed(2).replace('.', ',') + ' tỷ' : Math.abs(v) >= 1e6 ? (v / 1e6).toFixed(1).replace('.', ',') + 'tr' : Math.round(v).toLocaleString('vi-VN'));
+const ktTien = v => v == null || !isFinite(v) ? '—' : Math.round(v).toLocaleString('vi-VN') + 'đ'   /* 24/12/2026 anh: đủ số VNĐ */;
 const ktSo = v => v == null ? '—' : Math.round(v).toLocaleString('vi-VN');
 const ktEsc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const ktNgay = s => s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : '';

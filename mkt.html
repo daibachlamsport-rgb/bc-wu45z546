@@ -211,7 +211,7 @@ body .mk label:has(>input[type=checkbox]){display:flex;align-items:center;gap:10
 
 /* tự cập nhật: so mã bản đang chạy với bản trên mạng, có bản mới thì tải lại */
 (function () {
-  var BAN = '1798080365765', moLuc = Date.now(), dangXem = false;
+  var BAN = '1798080712661', moLuc = Date.now(), dangXem = false;
   if (!/^\d+$/.test(BAN) || location.protocol === 'file:') return;
   function banTrenMang() {
     return fetch(location.pathname + '?ban=' + Date.now(), { cache: 'no-store' })
@@ -1071,10 +1071,10 @@ body .mk label:has(>input[type=checkbox]){display:flex;align-items:center;gap:10
 
   /* Hiệu quả CTKM (08/12/2026): web theo CTKM cài trên web, sàn theo chiến dịch đã đăng ký, ngoài sàn theo kênh nhanh. Tiền: triệu đồng 2 số lẻ */
   function veKm(k) {
-    const t2 = v => v == null ? '–' : (v / 1e6).toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), pc = v => v == null ? '–' : (v > 0 ? '▲ ' : v < 0 ? '▼ ' : '') + Math.abs(v).toLocaleString('vi-VN') + '%', mau = v => v == null ? '' : v >= 0 ? '#15803D' : '#DC2626';
+    const t2 = v => v == null ? '–' : Math.round(v).toLocaleString('vi-VN') + 'đ',   /* 24/12/2026 anh: đủ số VNĐ */ pc = v => v == null ? '–' : (v > 0 ? '▲ ' : v < 0 ? '▼ ' : '') + Math.abs(v).toLocaleString('vi-VN') + '%', mau = v => v == null ? '' : v >= 0 ? '#15803D' : '#DC2626';
     const d2 = s2 => s2 ? s2.slice(8, 10) + '/' + s2.slice(5, 7) : '';
     if (!k.web && !k.ngoai) return `<div class="mk-card"><h3>Hiệu quả chương trình khuyến mại</h3><p class="mk-n" style="margin:0">${esc(k.ghiChu || '')}</p></div>`;
-    let h = `<div class="mk-card"><h3>Hiệu quả chương trình khuyến mại <span class="r mk-n" style="font-weight:400">cập nhật ${esc(k.at || '')} · triệu đồng</span></h3><p class="mk-n" style="margin:0 0 6px">${esc(k.ghiChu || '')}</p>${(k.loi || []).length ? '<p class="mk-n" style="color:#DC2626">Chưa đọc được: ' + esc(k.loi.join('; ')) + '</p>' : ''}`;
+    let h = `<div class="mk-card"><h3>Hiệu quả chương trình khuyến mại <span class="r mk-n" style="font-weight:400">cập nhật ${esc(k.at || '')} · VNĐ</span></h3><p class="mk-n" style="margin:0 0 6px">${esc(k.ghiChu || '')}</p>${(k.loi || []).length ? '<p class="mk-n" style="color:#DC2626">Chưa đọc được: ' + esc(k.loi.join('; ')) + '</p>' : ''}`;
     // 1. Web
     h += '<h4 style="margin:10px 0 4px">1. Web – theo CTKM đang cài trên web</h4>';
     for (const w of k.web || []) {
@@ -1100,7 +1100,7 @@ body .mk label:has(>input[type=checkbox]){display:flex;align-items:center;gap:10
     const [rs, kg] = await Promise.all([api('sanGet'), api('kenhGet').catch(() => ({ kenh: null }))]), r = rs.san, m = S.me, tong = co('san');
     const kt = {}; if (kg.kenh) { Object.entries(kg.kenh.kenh || {}).forEach(([k, v]) => { kt[k] = { thang: v.doanhSo.thang.tong, truoc: v.doanhSo.thang.thangTruoc.tong, tuan: (v.doanhSo.tuan[v.doanhSo.tuan.length - 1] || {}).tong, thangId: v.doanhSo.thang.thang }; }); Object.entries(kg.kenh.khac || {}).forEach(([k, v]) => { kt[k] = { thang: v.thang.tong, truoc: v.thang.thangTruoc.tong, tuan: (v.tuan[v.tuan.length - 1] || {}).tong, thangId: v.thang.thang }; }); }
     if (!r) { $('mk-nd').innerHTML = '<div class="mk-card"><h3>Web & Sàn</h3><p class="mk-n">Chưa có số liệu (tự cập nhật mỗi sáng cùng báo cáo 07:25).</p></div>'; return; }
-    const pc = v => v == null ? '–' : (v > 0 ? '▲ ' : v < 0 ? '▼ ' : '') + Math.abs(v).toLocaleString('vi-VN') + '%', mau = v => v == null ? '' : v >= 0 ? '#15803D' : '#DC2626', tr = v => v == null ? '–' : Number(v).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + 'tr';
+    const pc = v => v == null ? '–' : (v > 0 ? '▲ ' : v < 0 ? '▼ ' : '') + Math.abs(v).toLocaleString('vi-VN') + '%', mau = v => v == null ? '' : v >= 0 ? '#15803D' : '#DC2626', tr = v => v == null ? '–' : Math.round(Number(v) * 1e6).toLocaleString('vi-VN') + 'đ';   /* số lưu theo triệu -> hiện đủ VNĐ */
     let h = `<p class="mk-n" style="margin:0 0 8px">${esc(r.ghiChu)} Cập nhật ${esc(r.at || '')}.</p>`;
     if (tong) {
       const th = r.thang;
@@ -1127,7 +1127,7 @@ body .mk label:has(>input[type=checkbox]){display:flex;align-items:center;gap:10
 
 
   /* ----- 🌐 Web & QC Google (08/12/2026, anh giao Hòa quản lý) ----- */
-  const trd = v => v == null ? '–' : (v / 1e6).toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const trd = v => v == null ? '–' : Math.round(v).toLocaleString('vi-VN') + 'đ';   // 24/12/2026 anh: đủ số VNĐ
   const dong = v => v == null ? '–' : Math.round(v).toLocaleString('vi-VN') + 'đ';
   const pct1 = (a, b) => b ? (a / b * 100).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + '%' : '–';
   TAB.web = async () => {
@@ -1276,7 +1276,7 @@ body .mk label:has(>input[type=checkbox]){display:flex;align-items:center;gap:10
     return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;max-height:220px">${(opt.lines || []).map(l => `<line x1="8" x2="${w - 8}" y1="${Y(l)}" y2="${Y(l)}" stroke="#16A34A" stroke-dasharray="4 3"/><text x="${w - 8}" y="${Y(l) - 3}" font-size="10" fill="#16A34A" text-anchor="end">${l}</text>`).join('')}${items.map((it, i) => { const x = 8 + i * bw + bw * .15, bwi = bw * .7; if (it.a != null) { const ha = (h - 34) * it.a / mx, hb = (h - 34) * it.b / mx; return `<rect x="${x}" y="${h - 22 - hb - ha}" width="${bwi}" height="${ha}" fill="#DC2626" opacity=".9"/><rect x="${x}" y="${h - 22 - hb}" width="${bwi}" height="${hb}" fill="#2563EB" opacity=".9"/><text x="${x + bwi / 2}" y="${h - 22 - hb - ha - 3}" font-size="10" fill="#94A3B8" text-anchor="middle">${so(Math.round(it.a + it.b))}</text><text x="${x + bwi / 2}" y="${h - 6}" font-size="10" fill="#94A3B8" text-anchor="middle">${esc(it.l)}</text>`; } const hv = (h - 34) * it.v / mx; return `<rect x="${x}" y="${h - 22 - hv}" width="${bwi}" height="${hv}" fill="${it.c || '#DC2626'}" opacity=".9"/><text x="${x + bwi / 2}" y="${h - 22 - hv - 3}" font-size="10" fill="#94A3B8" text-anchor="middle">${so(it.v)}</text><text x="${x + bwi / 2}" y="${h - 6}" font-size="10" fill="#94A3B8" text-anchor="middle">${esc(it.l)}</text>`; }).join('')}</svg>`; };
   const hbar = (o, ten) => { const e = Object.entries(o || {}).filter(([, v]) => v != null); if (!e.length) return ''; const GT = { Male: 'Nam', Female: 'Nữ', Other: 'Khác' }; return `<div><b>${esc(ten)}</b>${e.map(([k, v]) => `<div style="display:flex;gap:6px;align-items:center;font-size:13px;margin:3px 0"><span style="width:92px;flex:none">${esc(GT[k] || k)}</span><span class="mk-bar" style="flex:1;margin:0"><i style="width:${Math.min(100, v)}%"></i></span><span style="width:44px;text-align:right">${v}%</span></div>`).join('')}</div>`; };
   const ddmm = s2 => s2 ? s2.slice(8) + '/' + s2.slice(5, 7) : '';
-  const trk = v => v == null ? '–' : Number(v).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + 'tr';
+  const trk = v => v == null ? '–' : Math.round(Number(v) * 1e6).toLocaleString('vi-VN') + 'đ';   // số lưu theo triệu -> hiện đủ VNĐ
   TAB.kenh = async () => {
     const r = await api('kenhGet'), k = r.kenh;
     if (!k || !Object.keys(k.kenh).length) { $('mk-nd').innerHTML = '<div class="mk-card"><h3>📈 Phát triển kênh TikTok</h3><p class="mk-n">Chưa có số liệu (tự cập nhật mỗi sáng).</p></div>'; return; }
@@ -1287,7 +1287,7 @@ body .mk label:has(>input[type=checkbox]){display:flex;align-items:center;gap:10
     let h = ids.length > 1 ? `<div class="mk-chips">${ids.map(i => `<button data-a="kenhChon" data-k="${i}"${i === S.kenhSel ? ' class="on"' : ''}>${esc(k.kenh[i].ten)}</button>`).join('')}</div>` : '';
     h += `<p class="mk-n" style="margin:0 0 8px"><b>${esc(v.ten)}</b> · phụ trách ${esc(v.phuTrach)} · số liệu đến ${ddmm(v.denNgay)} · lấy ${dmy(v.capNhat || k.at)} ${v.nguon === 'cong-khai' ? chip('Số công khai', 'w') : v.nguon === 'studio' ? chip('Từ TikTok Studio', 'ok') : ''}</p>`;
     // 1) DOANH SỐ
-    h += `<div class="mk-card"><h3>1. Doanh số thực tế (GMV tạo) <span class="r mk-n" style="font-weight:400">triệu VND</span></h3>
+    h += `<div class="mk-card"><h3>1. Doanh số thực tế (GMV tạo) <span class="r mk-n" style="font-weight:400">VNĐ</span></h3>
       <div class="mk-grid" style="margin-bottom:8px"><div class="mk-k"><small>Tháng ${th.thang.slice(5)} đến nay</small><b>${trk(th.tong)}</b><small>LIVE ${trk(th.live)} · video ${trk(th.video)} · ${so(th.don)} đơn</small></div>
         <div class="mk-k"><small>Cùng kỳ tháng trước</small><b>${trk(th.cungKyThangTruoc)}</b><small style="color:${mau(th.cungKyThangTruoc ? (th.tong / th.cungKyThangTruoc - 1) * 100 : null)}">${th.cungKyThangTruoc ? pc(Math.round((th.tong / th.cungKyThangTruoc - 1) * 1000) / 10) : ''}</small></div>
         <div class="mk-k"><small>Mục tiêu GMV tháng 12</small><b>${trk(th.mucTieuT12)}</b><small>tỷ trọng ${th.tyTrongT12 != null ? th.tyTrongT12 + '%' : '–'} · giữ lại ${trk(th.giuLaiMucTieuT12)}</small></div>
