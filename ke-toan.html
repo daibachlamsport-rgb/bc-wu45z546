@@ -1920,17 +1920,82 @@ function ktKqSoSanh(R, P, mP){
     ${r('Doanh thu thuần Đông Anh', R.DA.dtt, P.DA.dtt, true)}${r('Lợi nhuận trước thuế Đông Anh', R.DA.lntt, P.DA.lntt, true)}</table></div>`;
 }
 
+
+/* ===== 24/12/2026 GIAI ĐOẠN 2 (anh duyệt): TỰ SOÁT LỖI + XUẤT PDF =====
+   Soát: số nhập lệch ~1000 lần so tháng trước (thiếu/thừa 3 số 0 – như vụ 17 khoản chi lẻ ĐA T11), thay đổi mạnh,
+   lệch số tự động, khoản chi phí vận hành quá nhỏ / trùng, biên lợi nhuận bất thường. Chỉ CẢNH BÁO, không tự sửa số. */
+const KQ_TEN = Object.fromEntries(KQ_O.map(o => [o[0], o[1]]));
+function kqSoat(R, P){
+  const L = [], add = (muc, t) => L.push({ muc, t }), d = (a) => ktSo(a) + 'đ', A = R.A;
+  const laNhap = (k) => /nhập tay|chốt|file Excel/.test(R.nguon[k] || '');
+  // 1. so tháng trước
+  if (P) KQ_O.forEach(([k]) => { if (k === 'thueTndn' || !laNhap(k)) return; const a = R.v[k], b = P.v[k]; if (!(a > 0 && b > 0)) return; const r = a / b;
+    if (r < 0.01 || r > 100) add('do', `<b>${ktEsc(KQ_TEN[k])}</b> ${d(a)} lệch khoảng ${r < 1 ? Math.round(1 / r).toLocaleString('vi-VN') + ' lần nhỏ hơn' : Math.round(r).toLocaleString('vi-VN') + ' lần lớn hơn'} tháng trước (${d(b)}) – có thể ${r < 1 ? 'thiếu' : 'thừa'} 3 số 0.`);
+    else if ((r < 0.4 || r > 2.5) && Math.max(a, b) > 5e6) add('vang', `<b>${ktEsc(KQ_TEN[k])}</b> ${d(a)}, tháng trước ${d(b)} (${r > 1 ? '+' : ''}${Math.round((r - 1) * 100)}%) – kiểm lại nếu không có lý do.`); });
+  // 2. so số tự động
+  const lech = (k, auto, nguong, ten) => { if (!laNhap(k) || !(auto > 0) || !(R.v[k] > 0)) return; const p = (R.v[k] - auto) / auto; if (Math.abs(p) > nguong) add('vang', `<b>${ktEsc(KQ_TEN[k])}</b> nhập ${d(R.v[k])}, ${ten} ${d(auto)} (lệch ${p > 0 ? '+' : ''}${Math.round(p * 100)}%).`); };
+  lech('phiSanTiktok', A.phiTiktok && A.phiTiktok.tong, 0.15, 'quyết toán TikTok tự động');
+  lech('qcTiktok', A.qcTiktok && A.qcTiktok.tong, 0.3, 'GMV Max + thuế tự động');
+  lech('gvDa', A.da.gv - A.da.gvTra, 0.15, 'giá vốn bình quân Nhanh');
+  lech('cpbhAk', R.cpAk, 0.25, 'Chi phí vận hành đã nhập trên app');
+  lech('cpbhDa', R.cpDa, 0.25, 'Chi phí vận hành Đông Anh trên app');
+  // 3. khoản chi phí vận hành nhỏ bất thường / trùng
+  const m = KT_KQ.thang, cp = (KT_KQ.cp || []).filter(x => String(x.ngay).slice(0, 7) === m);
+  const nho = cp.filter(x => x.soTien > 0 && x.soTien < 10000);
+  if (nho.length) add('do', `<b>${nho.length} khoản chi phí vận hành dưới 10.000đ</b> (có thể thiếu 3 số 0): ${nho.slice(0, 8).map(x => ktNgay(x.ngay) + ' ' + ktEsc(x.loai) + ' ' + d(x.soTien)).join('; ')}${nho.length > 8 ? '…' : ''}.`);
+  const gap = {}; cp.forEach(x => { const k = [x.ngay, x.kho, x.loai, x.soTien].join('|'); (gap[k] = gap[k] || []).push(x); });
+  const trung = Object.values(gap).filter(g => g.length > 1);
+  if (trung.length) add('vang', `<b>${trung.length} khoản chi phí vận hành có thể nhập trùng</b> (cùng ngày, kho, loại, số tiền): ${trung.slice(0, 6).map(g => ktNgay(g[0].ngay) + ' ' + ktEsc(g[0].loai) + ' ' + d(g[0].soTien) + ' ×' + g.length).join('; ')}.`);
+  // 4. biên lợi nhuận bất thường
+  [...KQ_KENH.map(k => [k === 'Tiktok' ? 'TikTok' : k, R.K[k]]), ['Đông Anh', R.DA]].forEach(([ten, x]) => { if (!(x.dtt > 10e6)) return; const gv = x.gv / x.dtt, ln = x.lntt / x.dtt;
+    if (gv > 0.95) add('vang', `<b>${ktEsc(ten)}</b>: giá vốn bằng ${Math.round(gv * 100)}% doanh thu thuần – bán lỗ hoặc thiếu doanh thu.`);
+    else if (gv < 0.3) add('vang', `<b>${ktEsc(ten)}</b>: giá vốn chỉ ${Math.round(gv * 100)}% doanh thu thuần – có thể thiếu giá vốn.`);
+    if (ln > 0.4) add('vang', `<b>${ktEsc(ten)}</b>: lợi nhuận trước thuế ${Math.round(ln * 100)}% doanh thu thuần – cao bất thường, kiểm chi phí đã đủ chưa.`); });
+  const tk = R.K.Tiktok; if (tk.dt > 0 && tk.gt / tk.dt > 0.25) add('vang', `Hàng hoàn TikTok ${Math.round(tk.gt / tk.dt * 100)}% doanh thu (${d(tk.gt)}).`);
+  // 5. đơn thiếu giá vốn
+  const tg = (A.ak.canhBao || []).filter(c => c[0] === 'Thiếu giá vốn').length + ((A.da.maThieuGv || []).length);
+  if (tg) add('vang', `${tg} dòng thiếu giá vốn trên Nhanh (xem mục Nguồn số tự động bên dưới) – giá vốn đang thấp hơn thực tế.`);
+  return L;
+}
+function kqSoatHtml(L){
+  if (!L.length) return '<p class="kq-ok">✅ Tự soát: không thấy số bất thường.</p>';
+  const nDo = L.filter(x => x.muc === 'do').length;
+  return `<div class="kq-soat"><b>🔎 Tự soát lỗi: ${nDo ? nDo + ' lỗi nghi sai số, ' : ''}${L.length - nDo} điểm cần xem</b><ul>${L.sort((a, b) => a.muc === b.muc ? 0 : a.muc === 'do' ? -1 : 1).map(x => `<li class="${x.muc}">${x.t}</li>`).join('')}</ul></div>`;
+}
+// Xuất PDF: mở trang in khổ A4 ngang (máy tính: chọn "Lưu dưới dạng PDF"; điện thoại: Chia sẻ › In › lưu PDF)
+function kqPdf(R, P, mP, L){
+  const m = KT_KQ.thang, th = m.slice(5) + '/' + m.slice(0, 4), tl = (x) => kqPct(x.lntt, x.dtt), d = (a) => ktSo(a) + 'đ';
+  const w = window.open('', '_blank'); if (!w) { alert('Trình duyệt chặn cửa sổ mới – cho phép cửa sổ bật lên rồi bấm lại.'); return; }
+  const css = `@page{size:A4 landscape;margin:10mm}body{font-family:Inter,Arial,sans-serif;color:#0F172A;font-size:11px;margin:0}h1{font-size:18px;margin:0 0 2px}h2{font-size:13px;margin:14px 0 6px}.sub{color:#64748B;font-size:11px}
+    .the{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:10px 0}.the div{border:1px solid #E2E8F0;border-radius:8px;padding:6px 8px}.the span{display:block;color:#64748B;font-size:10px;font-weight:600}.the b{font-size:13px}.the .do{background:#FFF1F3;border-color:#FECDD3}.the .do b{color:#BE123C}
+    table{border-collapse:collapse;width:100%}th,td{border:1px solid #E2E8F0;padding:3px 5px;white-space:nowrap}th{background:#F1F5F9;font-size:10px}td{text-align:right;font-variant-numeric:tabular-nums}td:first-child,th:first-child{text-align:left}tr.kq-dam td{font-weight:700}tr.kq-hl td{background:#FFF1F3}tr.kq-tl td{color:#64748B}
+    .kq-soat,.kq-canh,.kq-ok{border:1px solid #FDE68A;background:#FFFBEB;border-radius:8px;padding:6px 10px;margin:8px 0}.kq-ok{border-color:#BBF7D0;background:#F0FDF4}.kq-soat ul{margin:4px 0 0;padding-left:18px}.kq-soat li.do{color:#B91C1C}.note{color:#64748B;font-size:10px}.wrap{overflow:visible}`;
+  const bang = ktKqBang(R).replace(/style="[^"]*position:sticky[^"]*"/g, '');
+  w.document.write(`<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>Bao cao KQKD ${m}</title><style>${css}</style></head><body>
+    <h1>BÁO CÁO KẾT QUẢ KINH DOANH THÁNG ${th}</h1><div class="sub">Đại Bách Lâm – An Khánh (7 kênh) và Đông Anh · Đơn vị: VNĐ, chưa VAT · Số tự động tính lúc ${ktEsc(R.A.luc)} · In lúc ${new Date().toLocaleString('vi-VN')}</div>
+    <div class="the"><div><span>Doanh thu thuần An Khánh</span><b>${d(R.T.dtt)}</b></div><div class="do"><span>LN trước thuế An Khánh</span><b>${d(R.T.lntt)}</b> (${tl(R.T)})</div><div><span>LN còn lại An Khánh</span><b>${d(R.T.conLai)}</b></div><div><span>LN trước thuế TikTok</span><b>${d(R.K.Tiktok.lntt)}</b> (${tl(R.K.Tiktok)})</div><div><span>LN trước thuế Đông Anh</span><b>${d(R.DA.lntt)}</b> (${tl(R.DA)})</div></div>
+    ${R.thieu.length ? `<p class="kq-canh">⚠️ Chưa nhập: <b>${R.thieu.join(', ')}</b> – lợi nhuận đang tính khi các khoản này = 0 (hoặc số gợi ý).</p>` : ''}
+    ${kqSoatHtml(L)}
+    <h2>Bảng kết quả kinh doanh</h2>${bang}
+    <h2>So với tháng ${mP.slice(5)}/${mP.slice(0, 4)}</h2>${ktKqSoSanh(R, P, mP)}
+    <h2>Nguồn các khoản nhập</h2><table><tr><th>Khoản</th><th>Số dùng</th><th>Nguồn</th></tr>${KQ_O.filter(o => o[0] !== 'thueTndn').map(([k, t]) => `<tr><td>${ktEsc(t)}</td><td>${d(R.v[k])}</td><td style="text-align:left">${ktEsc(R.nguon[k] || '')}</td></tr>`).join('')}<tr><td>Thuế TNDN</td><td>${R.v.thueTndn}%</td><td style="text-align:left">${ktEsc(R.nguon.thueTndn || '')}</td></tr></table>
+    <p class="note">Doanh thu, giá vốn chưa VAT. Thuế TNDN là số dự kiến nếu không được miễn. Chi phí bán hàng, chi phí khác, thu nhập khác, công cụ–thi công chia theo doanh thu thuần từng kênh.</p>
+    <script>setTimeout(function(){window.print()},400)<\/script></body></html>`);
+  w.document.close();
+}
+
 async function ktKq(){
   const el = document.getElementById('kt-kq'); if (!el) return;
   const ds = Object.keys((KT && KT.kqkd) || {}).sort();
   if (!ds.length) { el.innerHTML = '<div class="card">Chưa có số Báo cáo KQKD (chạy <code>node scripts/ke-toan/kqkd.mjs</code>).</div>'; return; }
   if (KT_KQ.nhap == null) { el.innerHTML = '<div class="card">Đang tải số nhập tay…</div>'; await ktKqTai(); }
   if (!KT_KQ.thang || ds.indexOf(KT_KQ.thang) < 0) { const hom = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 7); KT_KQ.thang = ds.filter(t => t < hom).pop() || ds[ds.length - 1]; }
-  const m = KT_KQ.thang, R = kqTinh(m), mP = kqThangTruoc(m), P = kqTinh(mP), A = R.A, I = (KT_KQ.nhap && KT_KQ.nhap[m]) || {};
+  const m = KT_KQ.thang, R = kqTinh(m), mP = kqThangTruoc(m), P = kqTinh(mP), L = kqSoat(R, P), A = R.A, I = (KT_KQ.nhap && KT_KQ.nhap[m]) || {};
   const tl = (x) => (x.lntt / (x.dtt || 1) * 100).toFixed(1).replace('.', ',');
   const cb = A.ak.canhBao || [], cbN = {}; cb.forEach(c => { cbN[c[0]] = (cbN[c[0]] || 0) + 1; });
   el.innerHTML = `<div class="card"><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between">
       <h3 style="margin:0">📑 Báo cáo KQKD tháng <select id="kt-kq-th">${ds.map(t => `<option value="${t}"${t === m ? ' selected' : ''}>${t.slice(5)}/${t.slice(0, 4)}</option>`).join('')}</select></h3>
+      <button type="button" class="btn" id="kt-kq-pdf">🖨️ Xuất PDF</button>
       <span class="note">Số tự động tính lúc ${ktEsc(A.luc)}${A.den < new Date(Date.UTC(+m.slice(0, 4), +m.slice(5), 0)).toISOString().slice(0, 10) ? ' (tới ' + ktNgay(A.den) + ', tháng chưa hết)' : ''}</span></div>
     ${KT_KQ.loi ? `<p class="note" style="color:var(--red)">${ktEsc(KT_KQ.loi)}</p>` : ''}
     <div class="kq-the">
@@ -1940,6 +2005,7 @@ async function ktKq(){
       <div><span>Lợi nhuận trước thuế TikTok</span><b>${ktSo(R.K.Tiktok.lntt)}</b><i>${tl(R.K.Tiktok)}% DT thuần</i></div>
       <div><span>Lợi nhuận trước thuế Đông Anh</span><b>${ktSo(R.DA.lntt)}</b><i>${tl(R.DA)}% DT thuần</i></div></div>
     ${R.thieu.length ? `<p class="kq-canh">⚠️ Chưa nhập: <b>${R.thieu.join(', ')}</b> – lợi nhuận đang tính khi các khoản này = 0 (hoặc số gợi ý).</p>` : ''}
+    ${kqSoatHtml(L)}
     ${ktKqBang(R)}
     <p class="note">Doanh thu và giá vốn đều <b>chưa VAT</b> (÷ ${String(A.vat).replace('.', ',')}). Giá vốn An Khánh = giá vốn bình quân Nhanh ÷ ${String(A.vat).replace('.', ',')}, chỉ tính hàng không bị trả (khác "giá vốn thuế" của kế toán khoảng ±1%); giá vốn Đông Anh = số chị nhập. Hàng hoàn tính về kỳ của đơn gốc. ASICS bán buôn ghi theo chiết khấu thực tế 40% (Nhanh 33%). Phí sàn TikTok theo đơn bàn giao trong tháng; quảng cáo TikTok theo tiền trừ ví. Chi phí bán hàng, chi phí khác, thu nhập khác, công cụ–thi công chia theo doanh thu thuần từng kênh. Ngày tính doanh thu An Khánh = ngày ghi trên biên bản bàn giao (mô tả đơn).</p></div>
   <div class="card"><h3 style="margin-top:0">So với tháng trước</h3>${ktKqSoSanh(R, P, mP)}</div>
@@ -1959,6 +2025,7 @@ async function ktKq(){
       <li>Chi phí vận hành đã nhập trong tháng: An Khánh + chung ${ktSo(R.cpAk)}, Đông Anh ${ktSo(R.cpDa)}.</li>
       ${Object.entries(cbN).map(([t, n]) => `<li><b>${ktEsc(t)}: ${n} dòng</b> <button type="button" class="btn kq-xem" data-t="${ktEsc(t)}" style="padding:2px 10px">Xem</button></li>`).join('')}
     </ul><div id="kt-kq-cb"></div></div>`;
+  document.getElementById('kt-kq-pdf').onclick = () => kqPdf(R, P, mP, kqSoat(R, P));
   document.getElementById('kt-kq-th').onchange = (e) => { KT_KQ.thang = e.target.value; ktKq(); };
   el.querySelectorAll('.kq-xem').forEach(b => b.onclick = () => { const r = cb.filter(c => c[0] === b.dataset.t);
     document.getElementById('kt-kq-cb').innerHTML = `<div class="wrap"><table><tr><th>Mã đơn Nhanh</th><th>Chi tiết</th><th>Kênh</th></tr>${r.map(c => `<tr><td>${ktEsc(c[1])}</td><td>${ktEsc(c[2])}</td><td>${ktEsc(c[3])}</td></tr>`).join('')}</table></div>`; });
@@ -1969,7 +2036,7 @@ async function ktKq(){
     v.ghiChu = f.ghiChu.value; tb.textContent = 'Đang lưu…';
     try { const r = await bcApi('kqLuu', { thang: m, v }); KT_KQ.nhap[m] = Object.assign({}, v, { luc: r.luc, user: '' }); ktKq(); } catch (err) { tb.textContent = 'Lỗi: ' + err.message; } };
   if (!document.getElementById('kq-css')) { const st = document.createElement('style'); st.id = 'kq-css';
-    st.textContent = '.kq-the{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0}.kq-the div{background:#F8FAFC;border:1px solid var(--line,#E2E8F0);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}.kq-the span{font-size:12.5px;color:var(--muted,#64748B);font-weight:600}.kq-the b{font-size:18px;font-variant-numeric:tabular-nums}.kq-the i{font-style:normal;font-size:12px;color:var(--muted,#64748B)}.kq-the .kq-do{background:#FFF1F3;border-color:#FECDD3}.kq-the .kq-do b{color:#BE123C}.kq-bang td,.kq-bang th{white-space:nowrap}.kq-bang td:first-child,.kq-bang th:first-child{position:sticky;left:0;background:#fff;z-index:1}.kq-bang tr.kq-hl td:first-child{background:#FFF1F3}.kq-bang tr.kq-dam td{font-weight:700}.kq-bang tr.kq-hl td{background:#FFF1F3}.kq-bang tr.kq-tl td{color:var(--muted,#64748B);font-size:12.5px}.kq-canh{background:#FFFBEB;border:1px solid #FDE68A;border-radius:10px;padding:8px 12px;font-size:13.5px}#kt-kq-f small{color:var(--muted,#64748B);font-size:11.5px}';
+    st.textContent = '.kq-the{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0}.kq-the div{background:#F8FAFC;border:1px solid var(--line,#E2E8F0);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}.kq-the span{font-size:12.5px;color:var(--muted,#64748B);font-weight:600}.kq-the b{font-size:18px;font-variant-numeric:tabular-nums}.kq-the i{font-style:normal;font-size:12px;color:var(--muted,#64748B)}.kq-the .kq-do{background:#FFF1F3;border-color:#FECDD3}.kq-the .kq-do b{color:#BE123C}.kq-bang td,.kq-bang th{white-space:nowrap}.kq-bang td:first-child,.kq-bang th:first-child{position:sticky;left:0;background:#fff;z-index:1}.kq-bang tr.kq-hl td:first-child{background:#FFF1F3}.kq-bang tr.kq-dam td{font-weight:700}.kq-bang tr.kq-hl td{background:#FFF1F3}.kq-bang tr.kq-tl td{color:var(--muted,#64748B);font-size:12.5px}.kq-soat{background:#FFFBEB;border:1px solid #FDE68A;border-radius:10px;padding:8px 12px;font-size:13.5px;margin:8px 0}.kq-soat ul{margin:4px 0 0;padding-left:20px;line-height:1.6}.kq-soat li.do{color:#B91C1C}.kq-ok{background:#F0FDF4;border:1px solid #BBF7D0;border-radius:10px;padding:8px 12px;font-size:13.5px;margin:8px 0}.kq-canh{background:#FFFBEB;border:1px solid #FDE68A;border-radius:10px;padding:8px 12px;font-size:13.5px}#kt-kq-f small{color:var(--muted,#64748B);font-size:11.5px}';
     document.head.appendChild(st); }
 }
 
