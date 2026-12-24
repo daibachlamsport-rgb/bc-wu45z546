@@ -211,7 +211,7 @@ body .mk label:has(>input[type=checkbox]){display:flex;align-items:center;gap:10
 
 /* tự cập nhật: so mã bản đang chạy với bản trên mạng, có bản mới thì tải lại */
 (function () {
-  var BAN = '1798080712661', moLuc = Date.now(), dangXem = false;
+  var BAN = '1798080781218', moLuc = Date.now(), dangXem = false;
   if (!/^\d+$/.test(BAN) || location.protocol === 'file:') return;
   function banTrenMang() {
     return fetch(location.pathname + '?ban=' + Date.now(), { cache: 'no-store' })
@@ -1136,7 +1136,7 @@ body .mk label:has(>input[type=checkbox]){display:flex;align-items:center;gap:10
     const ym = w.homNay.slice(0, 7), th = w.thang[ym] || {}, ymT = Object.keys(w.thang).filter(k => k !== ym)[0], tt = ymT ? w.thang[ymT] : null, g = w.gads || {}, gt = g.thang || {};
     const ngayT = w.ngay.filter(x => x.d >= ym + '-01'), sN = ngayT.length;
     const roas = gt.cost ? (th.dsGoogle || 0) / gt.cost : null;
-    let h = `<p class="mk-n" style="margin:0 0 8px">${esc(w.ghiChu)} Cập nhật ${esc(w.at)}.${w.loiHv ? ' <b style="color:#DC2626">Chưa đọc được Haravan: ' + esc(w.loiHv) + '</b>' : ''} Đơn vị: triệu đồng (đơn giá ghi đủ đồng).</p>`;
+    let h = `<p class="mk-n" style="margin:0 0 8px">${esc(w.ghiChu)} Cập nhật ${esc(w.at)}.${w.loiHv ? ' <b style="color:#DC2626">Chưa đọc được Haravan: ' + esc(w.loiHv) + '</b>' : ''} Đơn vị: VNĐ, ghi đủ số.</p>`;
     // 1. Tổng tháng
     h += `<div class="mk-card"><h3>1. Web liningvietnam.com.vn – tháng ${ym.slice(5)}/${ym.slice(0, 4)} (đến ${dm(w.homNay)})</h3><div class="mk-grid" style="margin:0">
       <div class="mk-k"><small>Đơn hợp lệ</small><b>${so(th.don)}</b><small>hủy ${so(th.huy)} · TB ${(th.don / Math.max(1, sN)).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} đơn/ngày</small></div>
