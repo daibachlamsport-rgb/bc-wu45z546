@@ -211,7 +211,7 @@ body .mk label:has(>input[type=checkbox]){display:flex;align-items:center;gap:10
 
 /* tự cập nhật: so mã bản đang chạy với bản trên mạng, có bản mới thì tải lại */
 (function () {
-  var BAN = '1798199507991', moLuc = Date.now(), dangXem = false;
+  var BAN = '1798202433697', moLuc = Date.now(), dangXem = false;
   if (!/^\d+$/.test(BAN) || location.protocol === 'file:') return;
   function banTrenMang() {
     return fetch(location.pathname + '?ban=' + Date.now(), { cache: 'no-store' })
@@ -464,7 +464,7 @@ body .mk label:has(>input[type=checkbox]){display:flex;align-items:center;gap:10
 
   /* ---------- khung ---------- */
   window.mktInit = function (root) {
-    css(); S.root = root; root.classList.add('mk'); pushSw(); try { S.av = JSON.parse(nho('dbl-mkt-av') || '{}') || {}; } catch (e) { S.av = {}; }
+    css(); S.root = root; root.classList.add('mk'); pushSw(); window.addEventListener('hashchange', hashChuong); try { navigator.serviceWorker.addEventListener('message', ev => { const d = ev.data || {}; if (d.t === 'noti') moChuong(d.link); }); } catch (e) {} try { S.av = JSON.parse(nho('dbl-mkt-av') || '{}') || {}; } catch (e) { S.av = {}; }
     new MutationObserver(() => { clearTimeout(S.avT); S.avT = setTimeout(avLoad, 150); }).observe(root, { childList: true, subtree: true });
     root.addEventListener('click', onClick); root.addEventListener('change', onChange);
     root.addEventListener('submit', e => { e.preventDefault(); const f = e.target; if (f.dataset.f) FORM[f.dataset.f](f); });
@@ -530,7 +530,7 @@ body .mk label:has(>input[type=checkbox]){display:flex;align-items:center;gap:10
     S.root.innerHTML = '<div class="mk-load">Đang tải…</div>'; demNap();
     try { const r = await api('me'); S.me = r.me; S.nguoi = r.nguoi; S.homNay = r.homNay; } catch (e) { return; }
     if (S.me.must) return veDoiMk(true);
-    S.tab = (location.hash.match(/#(?:mkt|pkd|ptk)\/(\w+)/) || [])[1] || tabMacDinh(); if (!nhom().some(g => g[2].some(x => x[0] === S.tab))) S.tab = tabMacDinh(); veKhung(); chuyenTab(S.tab);
+    S.tab = (location.hash.match(/#(?:mkt|pkd|ptk)\/(\w+)/) || [])[1] || tabMacDinh(); if (!nhom().some(g => g[2].some(x => x[0] === S.tab))) S.tab = tabMacDinh(); veKhung(); chuyenTab(S.tab); hashChuong();
     clearInterval(S.hen); S.hen = setInterval(ping, 20000); ping();
   }
   function veDoiMk(batBuoc) {
@@ -587,6 +587,15 @@ body .mk label:has(>input[type=checkbox]){display:flex;align-items:center;gap:10
     if (nhom().length === 1) $('mk-sub').style.display = 'none';
   }
   const $ = id => document.getElementById(id);
+  // 25/12/2026 anh: bấm thông báo điện thoại/máy tính phải mở đúng nội dung. diTheoLink = đi tới mục theo link của tin; moChuong = mở từ thông báo đẩy
+  function diTheoLink(l) { const [k, x] = String(l || 'tq').split(':'); if (k === 'quay' && x) S.wkQuay = x; if (k === 'bc' && x) S.wkBc = x; if (k === 'phieu' && x) S.moPhieu[x] = true; if (k === 'kd' && x) { S.kdMo = Object.assign(S.kdMo || {}, { [x]: true }); S.kdCuon = x; S.kdSua = null; } S.tab = k; chuyenTab(k); }
+  function moChuong(link) {
+    if (!S.me || !S.root || !$('mk-pan') || Date.now() - (S.moCh || 0) < 1500) return; S.moCh = Date.now();
+    const k = String(link || '').split(':')[0].replace(/[^a-z0-9]/gi, '');
+    if (k && k !== 'chuong' && nhom().some(g => g[2].some(x => x[0] === k))) { diTheoLink(link); ping(); return; }   // link khớp mục của vai này -> đi thẳng tới mục
+    S.hlNoti = 1; ACT.bell(null, true);   // không có link / link không thuộc vai này -> mở chuông, tô nổi tin mới nhất chưa đọc
+  }
+  function hashChuong() { const m = location.hash.match(/^#(?:mkt|pkd|ptk)\/chuong(?:\/([^/]*))?/); if (m) { let l = ''; try { l = decodeURIComponent(m[1] || ''); } catch (e) {} moChuong(l); } }
   function chuyenTab(k) {
     if (k === 'td') { k = S.tab && S.tab !== 'td' ? S.tab : 'tq'; setTimeout(() => chatMo(true), 0); }
     S.tab = k; if (!$('mk-nd')) veKhung();
@@ -626,10 +635,10 @@ body .mk label:has(>input[type=checkbox]){display:flex;align-items:center;gap:10
     pushAn: () => { nho('dbl-push-an', '1'); pushVe(); },
     pushMo: () => { nho('dbl-push-an', null); $('mk-pan').style.display = 'none'; pushVe(); const e = $('mk-push'); if (e) e.scrollIntoView({ block: 'center' }); },
     pushThu: async () => { try { const r = await api('pushThu'); alert(r.gui ? 'Đã gửi thông báo thử tới ' + r.gui + ' máy của bạn.' : 'Chưa có máy nào nhận được.'); } catch (e) { alert(e.message); } },
-    bell: async () => { const p = $('mk-pan'); if (p.style.display !== 'none') { p.style.display = 'none'; return; } p.style.display = ''; p.innerHTML = '<div>Đang tải…</div>'; try { const r = await api('notiList'); S.thongBao = r.noti; const tt = pushTT(), dp = tt === 'bat' ? '<div data-a="pushThu" style="color:#15803D">📱 Thông báo điện thoại: đang bật – bấm để gửi thử</div>' : tt === 'khong' ? '' : '<div data-a="pushMo" style="color:#B45309">📱 Bật thông báo trên điện thoại</div>';
-      p.innerHTML = dp + (r.noti.length ? '<div data-a="docHet" style="color:#1D4ED8">✓ Đánh dấu đã đọc tất cả</div>' + r.noti.map(n => `<div class="${n.read ? '' : 'un'}" data-a="mo" data-l="${esc(n.link)}" data-id="${n.id}">${esc(n.text)}<br><small style="color:var(--muted)">${gio(n.time)}</small></div>`).join('') : '<div>Chưa có thông báo.</div>'); } catch (e) { p.innerHTML = '<div>' + esc(e.message) + '</div>'; } },
+    bell: async (b, ep) => { const p = $('mk-pan'); if (!p) return; if (p.style.display !== 'none' && !ep) { p.style.display = 'none'; return; } p.style.display = ''; p.innerHTML = '<div>Đang tải…</div>'; try { const r = await api('notiList'); S.thongBao = r.noti; const tt = pushTT(), dp = tt === 'bat' ? '<div data-a="pushThu" style="color:#15803D">📱 Thông báo điện thoại: đang bật – bấm để gửi thử</div>' : tt === 'khong' ? '' : '<div data-a="pushMo" style="color:#B45309">📱 Bật thông báo trên điện thoại</div>';
+      p.innerHTML = dp + (r.noti.length ? '<div data-a="docHet" style="color:#1D4ED8">✓ Đánh dấu đã đọc tất cả</div>' + r.noti.map(n => `<div class="${n.read ? '' : 'un'}" data-a="mo" data-l="${esc(n.link)}" data-id="${n.id}">${esc(n.text)}<br><small style="color:var(--muted)">${gio(n.time)}</small></div>`).join('') : '<div>Chưa có thông báo.</div>'); if (S.hlNoti) { S.hlNoti = 0; const u = p.querySelector('div.un'); if (u) { u.style.background = '#FEF3C7'; u.style.borderLeft = '4px solid #F59E0B'; try { u.scrollIntoView({ block: 'nearest' }); } catch (x) {} } } } catch (e) { p.innerHTML = '<div>' + esc(e.message) + '</div>'; } },
     docHet: async () => { await api('notiRead', { all: true }); $('mk-pan').style.display = 'none'; $('mk-nb').textContent = ''; },
-    mo: async b => { const l = b.dataset.l || 'tq'; try { await api('notiRead', { ids: [Number(b.dataset.id)] }); } catch (e) {} $('mk-pan').style.display = 'none'; const [k, x] = l.split(':'); if (k === 'quay' && x) S.wkQuay = x; if (k === 'bc' && x) S.wkBc = x; if (k === 'phieu' && x) S.moPhieu[x] = true; if (k === 'kd' && x) { S.kdMo = Object.assign(S.kdMo || {}, { [x]: true }); S.kdCuon = x; S.kdSua = null; } S.tab = k; chuyenTab(k); ping(); },
+    mo: async b => { const l = b.dataset.l || 'tq'; try { await api('notiRead', { ids: [Number(b.dataset.id)] }); } catch (e) {} $('mk-pan').style.display = 'none'; diTheoLink(l); ping(); },
     // lịch
     wkBc: b => { S.wkBc = addD(S.wkBc, Number(b.dataset.n)); chuyenTab('bc'); },
     wkLich: b => { S.wkLich = addD(S.wkLich, Number(b.dataset.n)); chuyenTab('lich'); },
