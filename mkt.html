@@ -211,7 +211,7 @@ body .mk label:has(>input[type=checkbox]){display:flex;align-items:center;gap:10
 
 /* tự cập nhật: so mã bản đang chạy với bản trên mạng, có bản mới thì tải lại */
 (function () {
-  var BAN = '1798202433697', moLuc = Date.now(), dangXem = false;
+  var BAN = '1798209550150', moLuc = Date.now(), dangXem = false;
   if (!/^\d+$/.test(BAN) || location.protocol === 'file:') return;
   function banTrenMang() {
     return fetch(location.pathname + '?ban=' + Date.now(), { cache: 'no-store' })
@@ -588,11 +588,13 @@ body .mk label:has(>input[type=checkbox]){display:flex;align-items:center;gap:10
   }
   const $ = id => document.getElementById(id);
   // 25/12/2026 anh: bấm thông báo điện thoại/máy tính phải mở đúng nội dung. diTheoLink = đi tới mục theo link của tin; moChuong = mở từ thông báo đẩy
-  function diTheoLink(l) { const [k, x] = String(l || 'tq').split(':'); if (k === 'quay' && x) S.wkQuay = x; if (k === 'bc' && x) S.wkBc = x; if (k === 'phieu' && x) S.moPhieu[x] = true; if (k === 'kd' && x) { S.kdMo = Object.assign(S.kdMo || {}, { [x]: true }); S.kdCuon = x; S.kdSua = null; } S.tab = k; chuyenTab(k); }
+  function diTheoLink(l) { if (l === 'khieunai' && document.getElementById('t-kn')) { location.hash = 'kn'; return; }   // 25/12/2026 tab Khiếu nại (app chính)
+    const [k, x] = String(l || 'tq').split(':'); if (k === 'quay' && x) S.wkQuay = x; if (k === 'bc' && x) S.wkBc = x; if (k === 'phieu' && x) S.moPhieu[x] = true; if (k === 'kd' && x) { S.kdMo = Object.assign(S.kdMo || {}, { [x]: true }); S.kdCuon = x; S.kdSua = null; } S.tab = k; chuyenTab(k); }
   function moChuong(link) {
     if (!S.me || !S.root || !$('mk-pan') || Date.now() - (S.moCh || 0) < 1500) return; S.moCh = Date.now();
     const k = String(link || '').split(':')[0].replace(/[^a-z0-9]/gi, '');
     if (k && k !== 'chuong' && nhom().some(g => g[2].some(x => x[0] === k))) { diTheoLink(link); ping(); return; }   // link khớp mục của vai này -> đi thẳng tới mục
+    if (k === 'khieunai' && document.getElementById('t-kn')) { location.hash = 'kn'; ping(); return; }
     S.hlNoti = 1; ACT.bell(null, true);   // không có link / link không thuộc vai này -> mở chuông, tô nổi tin mới nhất chưa đọc
   }
   function hashChuong() { const m = location.hash.match(/^#(?:mkt|pkd|ptk)\/chuong(?:\/([^/]*))?/); if (m) { let l = ''; try { l = decodeURIComponent(m[1] || ''); } catch (e) {} moChuong(l); } }
@@ -1433,8 +1435,8 @@ body .mk label:has(>input[type=checkbox]){display:flex;align-items:center;gap:10
     const IC = (n, z) => (window.ICON ? window.ICON(n, z || 16) : '');
     const DQ = r.dsQuyen || [], MAC = {}; DQ.forEach(q => (q.mac || []).forEach(v => { (MAC[v] = MAC[v] || []).push(q.k); }));
     const macCua = v => v === 'admin' ? DQ.map(q => q.k) : (MAC[v] || []).slice();
-    const NHOM_Q = [['Phòng Marketing', 'megaphone', ['san', 'ton', 'web', 'ai', 'ngay', 'kenhAll', 'bcAll', 'kpiAll', 'duyetPhieu', 'quay', 'quayThem', 'tienDo']], ['Kinh doanh', 'briefcase', ['kd']], ['Vận hành & Kế toán', 'package', ['vanHanh', 'keToan']], ['Quản trị & dữ liệu nhạy cảm', 'lock', ['taoTk', 'xemBaoCao']]];
-    const ICQ = { san: 'store', ton: 'package', web: 'globe', ai: 'bot', ngay: 'calendar', kenhAll: 'video', bcAll: 'file-text', kpiAll: 'target', duyetPhieu: 'clipboard-check', quay: 'camera', quayThem: 'pencil', tienDo: 'clock', kd: 'briefcase', vanHanh: 'package', keToan: 'receipt', taoTk: 'users', xemBaoCao: 'eye' };
+    const NHOM_Q = [['Phòng Marketing', 'megaphone', ['san', 'ton', 'web', 'ai', 'ngay', 'kenhAll', 'bcAll', 'kpiAll', 'duyetPhieu', 'quay', 'quayThem', 'tienDo']], ['Kinh doanh', 'briefcase', ['kd', 'khieuNai']], ['Vận hành & Kế toán', 'package', ['vanHanh', 'keToan']], ['Quản trị & dữ liệu nhạy cảm', 'lock', ['taoTk', 'xemBaoCao']]];
+    const ICQ = { san: 'store', ton: 'package', web: 'globe', ai: 'bot', ngay: 'calendar', kenhAll: 'video', bcAll: 'file-text', kpiAll: 'target', duyetPhieu: 'clipboard-check', quay: 'camera', quayThem: 'pencil', tienDo: 'clock', kd: 'briefcase', khieuNai: 'shield', vanHanh: 'package', keToan: 'receipt', taoTk: 'users', xemBaoCao: 'eye' };
     const NHAY = { xemBaoCao: 'Thấy doanh thu tổng, giá vốn, lợi nhuận, dòng tiền', keToan: 'Mở tab Kế toán', taoTk: 'Tạo tài khoản nhân viên' };
     const VT = [['admin', 'Quản lý', 'shield', 'Toàn quyền: báo cáo đầy đủ, giá vốn, lợi nhuận, kế toán, tài khoản', ['admin']], ['lead', 'Trưởng nhóm MKT', 'megaphone', 'Web & sàn, tồn kho, QC Google, duyệt phiếu, KPI phòng', ['lead']], ['nv', 'Nhân viên MKT', 'video', 'Nội dung hoặc Quay dựng: lịch quay, tiến độ, kênh của mình', ['content', 'crew']], ['kd', 'Phòng Kinh doanh', 'briefcase', 'Phiếu đề xuất CTKM, số liệu kênh An Khánh', ['kd']], ['kho', 'Vận hành & Kho', 'package', 'Đơn & biên bản bàn giao (chỉ số đơn, không có tiền)', ['kho']], ['ketoan', 'Kế toán', 'receipt', 'Tab Kế toán (khóa bằng mật khẩu Kế toán)', ['ketoan']]];
     const nhomVai = v => (VT.find(x => x[4].indexOf(v) >= 0) || VT[2])[0];
