@@ -261,6 +261,8 @@ nav button.alert.on::after{background:#DC2626;box-shadow:0 0 0 2px #0F172A}
 .tip-bubble b{color:#FDE68A}
 .co-tip:hover .tip-bubble,.co-tip:focus .tip-bubble,.co-tip.tip-mo .tip-bubble{display:block}
 .co-tip:hover,.co-tip.tip-mo{z-index:41}
+.ct-noi{position:fixed!important;right:auto!important;left:0;top:0;width:max-content;max-width:min(340px,90vw);z-index:9999!important;pointer-events:none}th[data-ct="1"]{cursor:help}
+@media(max-width:760px){table.tb-card tr>td[data-ct="1"]::before{content:attr(data-l) "  ⓘ"}}
 body[data-theme=dark] header nav{background:#0F172A;border-color:#1E2A3D}
 body[data-theme=dark] .subnav{background:rgba(9,13,22,.94)}
 body[data-theme=dark] .subnav button{background:#121A28;color:#E2E8F0;border-color:#1E2A3D}
