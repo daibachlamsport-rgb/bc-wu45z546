@@ -211,7 +211,7 @@ body .mk label:has(>input[type=checkbox]){display:flex;align-items:center;gap:10
 
 /* tự cập nhật: so mã bản đang chạy với bản trên mạng, có bản mới thì tải lại */
 (function () {
-  var BAN = '1798438924090', moLuc = Date.now(), dangXem = false;
+  var BAN = '1798453754175', moLuc = Date.now(), dangXem = false;
   if (!/^\d+$/.test(BAN) || location.protocol === 'file:') return;
   function banTrenMang() {
     return fetch(location.pathname + '?ban=' + Date.now(), { cache: 'no-store' })
@@ -425,7 +425,7 @@ body .mk label:has(>input[type=checkbox]){display:flex;align-items:center;gap:10
 .mk-ca.f{background:rgba(22,163,74,.16);color:#15803D}.mk-ca.s{background:rgba(37,99,235,.16);color:#1D4ED8}.mk-ca.o{background:rgba(100,116,139,.18);color:var(--muted,#64748B)}.mk-ca.x{background:rgba(217,119,6,.2);color:#B45309}.mk-ca.pp{background:rgba(124,58,237,.16);color:#6D28D9}
 .mk-item{border:1px solid var(--line,#E2E8F0);border-radius:10px;padding:10px 12px;margin-bottom:8px}
 .mk-item .t{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.mk-item .t b{flex:1;min-width:140px}
-.mk-cm{background:var(--bg,#F8FAFC);border-radius:8px;padding:8px;margin-top:8px}.mk-cm p{margin:4px 0;font-size:13px}
+.mk-cm{background:var(--bg,#F8FAFC);border-radius:8px;padding:8px;margin-top:8px}.mk-cm p{margin:4px 0;font-size:13px}.mk-cm .mk-cmt{white-space:pre-line}.mk-cm textarea{flex:1;min-width:140px;resize:vertical;font:inherit;padding:6px 8px;border:1px solid var(--line,#CBD5E1);border-radius:8px;min-height:38px}.mk-sp{display:flex;flex-direction:column;gap:6px;margin:8px 0}.mk-sp:empty{display:none}.mk-spi{display:flex;gap:10px;align-items:center;border:1px solid var(--line,#E2E8F0);border-radius:10px;padding:6px 8px;background:var(--card,#fff)}.mk-spi img,.mk-spi .ko{width:56px;height:56px;object-fit:contain;border-radius:8px;background:#F1F5F9;flex:none}.mk-spi .ko{display:flex;align-items:center;justify-content:center;font-size:11px;color:#94A3B8;text-align:center}.mk-spi b{display:block;font-size:14px;line-height:1.3}.mk-spi .mk-n{margin:2px 0 0}.mk-pnd{white-space:pre-line}
 .mk-chat{display:flex;flex-direction:column;height:min(68vh,620px);border:1px solid var(--line,#E2E8F0);border-radius:12px;background:var(--card,#fff);overflow:hidden}
 .mk-cb{position:fixed;right:20px;bottom:20px;z-index:60;width:56px;height:56px;border-radius:50%;border:0;background:#DC2626;color:#fff;font-size:24px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25)}.mk-cb.on{background:#475569}
 .mk-cb i{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#F59E0B;color:#fff;font:700 12px/20px sans-serif;font-style:normal}
@@ -737,7 +737,7 @@ body .mk label:has(>input[type=checkbox]){display:flex;align-items:center;gap:10
       const loai = f.loai.value, data = {}, reason = f.reason.value;
       if (loai === 'Đổi ca' || loai === 'Nghỉ phép') data.days = [...f.querySelectorAll('.mk-nr')].map(r => { const k = r.querySelector('.mk-kind').value; return k === 'off' ? { date: r.querySelector('[name=date]').value, kind: 'off', label: 'Nghỉ cả ngày' } : { date: r.querySelector('[name=date]').value, kind: 'work', from: r.querySelector('[name=from]').value, to: r.querySelector('[name=to]').value, label: k === 'sang' ? 'Nghỉ sáng' : k === 'chieu' ? 'Nghỉ chiều' : '' }; });
       else if (loai === 'Dời lịch quay') { data.itemId = f.itemId.value; data.newDate = f.newDate.value; }
-      else { data.text = f.text.value; data.amount = f.amount ? f.amount.value : ''; }
+      else { const ma = f.maSp ? f.maSp.value.trim() : ''; data.text = f.text.value + (ma ? '\nMã SP: ' + ma : ''); data.amount = f.amount ? f.amount.value : ''; }
       try { await api('reqCreate', { type: loai, data, reason }); flash('Đã gửi phiếu', true); chuyenTab('phieu'); } catch (e) { $('mk-pe').textContent = e.message; }
     },
     quay: async f => { try { await api('shootAdd', { week: S.wkQuay, item: { date: f.date.value, ma: f.ma.value, ten: f.ten.value, loai: f.loai.value, mucDich: f.mucDich.value, kenh: f.kenh.value, vj: 'Quang Huy', crew: 'Thành Long', note: f.note.value } }); flash('Đã thêm vào lịch', true); S.banNhap = null; chuyenTab('quay'); } catch (e) { $('mk-qe').textContent = e.message; } },
@@ -892,7 +892,7 @@ body .mk label:has(>input[type=checkbox]){display:flex;align-items:center;gap:10
     $('mk-nd').innerHTML = `<div class="mk-card"><h3>Phiếu yêu cầu <span class="r">${m.vai !== 'admin' ? '<button class="mk-btn p" data-a="phieuMoi">+ Tạo phiếu</button>' : ''}</span></h3>
       <div id="mk-pf" style="display:none"></div>
       <p class="mk-n">Loại phiếu: Đổi ca · Nghỉ phép · Dời lịch quay · Đề xuất ngân sách/đạo cụ · Khác. ${m.vai === 'lead' ? 'Bạn duyệt phiếu của Huy và Long; phiếu của bạn do anh duyệt.' : m.vai === 'admin' ? 'Anh xem tất cả, duyệt phiếu của Hòa (và có thể duyệt thay).' : 'Phiếu của bạn do Hòa Lương duyệt. Phiếu duyệt xong tự cập nhật lịch.'}</p>
-      ${r.req.length ? r.req.map(pCard).join('') : '<p class="mk-n">Chưa có phiếu nào.</p>'}</div>`;
+      ${r.req.length ? r.req.map(pCard).join('') : '<p class="mk-n">Chưa có phiếu nào.</p>'}</div>`; veSP();
     Object.keys(S.moPhieu).forEach(k => { if (S.moPhieu[k] && /^phieu:/.test(k) && document.querySelector(`[data-cb="${k}"]`)) veCmt(k); else if (/^\d+$/.test(k) && S.moPhieu[k]) { delete S.moPhieu[k]; S.moPhieu['phieu:' + k] = true; veCmt('phieu:' + k); } });
   };
   function noiDungPhieu(x) {
@@ -901,11 +901,27 @@ body .mk label:has(>input[type=checkbox]){display:flex;align-items:center;gap:10
     if (x.type === 'Dời lịch quay') return `${esc(d.ten)}: ${dm(d.oldDate)} → <b>${dm(d.newDate)}</b>`;
     return esc(d.text || '') + (d.amount ? ' · ' + esc(d.amount) : '');
   }
+  // 28/12/2026 anh: phiếu phải hiện thông tin sản phẩm để duyệt – tìm mã SP trong nội dung/lý do/bình luận, tra tên + ảnh + tồn 2 kho (máy chủ spTra, không giá)
+  const MA_RE = /\b(?:P-)?[A-Z]{3,5}[A-Z0-9]?\d{2,3}-\d{1,3}V?(?:-[0-9.]{1,4})?\b/gi;
+  const maTrong = (...ts) => [...new Set(ts.join(' ').match(MA_RE) || [])].map(m => m.toUpperCase()).slice(0, 12);
+  const spKhung = (ds) => ds.length ? `<div class="mk-sp" data-sp="${esc(ds.join(' '))}"><span class="mk-n">Đang tra ${ds.length} mã sản phẩm…</span></div>` : '';
+  async function veSP() {
+    const kh = [...S.root.querySelectorAll('[data-sp]:not([data-spx])')]; if (!kh.length) return; S.spTra = S.spTra || {};
+    const can = [...new Set(kh.flatMap(k => k.dataset.sp.split(' ')))].filter(m => !S.spTra[m]);
+    if (can.length) { try { const r = await api('spTra', { ma: can }); S.spAnh = r.anh; S.spLuc = r.at; r.sp.forEach(x => { S.spTra[x.hoi] = x; }); } catch (e) { kh.forEach(k => { k.innerHTML = `<span class="mk-err">Chưa tra được mã sản phẩm: ${esc(e.message)}</span>`; }); return; } }
+    kh.forEach(k => { k.dataset.spx = '1'; k.innerHTML = k.dataset.sp.split(' ').map(m => spThe(S.spTra[m] || { hoi: m })).join('') + (S.spLuc ? `<span class="mk-n">Tồn lúc ${esc(S.spLuc)} (nhanh.vn, kho An Khánh · Đông Anh)</span>` : ''); });
+  }
+  function spThe(x) {
+    if (!x.ma) return `<div class="mk-spi"><span class="ko">?</span><div><b>${esc(x.hoi)}</b><div class="mk-n">Không thấy mã này trong danh mục Li-Ning đang bán – kiểm tra lại mã.</div></div></div>`;
+    const t = x.ak + x.da, web = x.web ? (x.web[0] === 'l' ? 'https://liningvietnam.com.vn/products/' : 'https://mixsport.vn/products/') + x.web.slice(2) : '';
+    const anh = x.anh ? `<img src="${esc(S.spAnh + x.anh)}" alt="" loading="lazy" onerror="this.outerHTML='<span class=ko>Chưa có ảnh</span>'">` : '<span class="ko">Chưa có ảnh</span>';
+    return `<div class="mk-spi">${web ? `<a href="${esc(web)}" target="_blank" rel="noopener">${anh}</a>` : anh}<div><b>${esc(x.ten)}</b><div class="mk-n">${esc(x.ma)}${web ? ` · <a href="${esc(web)}" target="_blank" rel="noopener">xem trên web</a>` : ''}</div><div style="margin-top:3px">${t > 0 ? chip('Còn ' + so(t), 'ok') + `<span class="mk-n"> AK ${so(x.ak)} · ĐA ${so(x.da)}</span>` : chip('Hết hàng 2 kho', 'r')}</div></div></div>`;
+  }
   function pCard(x) {
     const ten = (S.nguoi.find(n => n.user === x.user) || {}).ten || x.user, ref = 'phieu:' + x.id;
     const k = x.status === 'Đã duyệt' ? 'ok' : x.status === 'Từ chối' ? 'r' : x.status === 'Đã hủy' ? 'n' : 'w';
     return `<div class="mk-item"><div class="t">${avHtml(x.user, 28)}<b>#${String(x.id).padStart(3, '0')} · ${esc(ten)} · ${esc(x.type)}</b>${chip(x.status === 'Chờ duyệt' ? (x.user === 'hoaluong' ? 'Chờ anh duyệt' : 'Chờ Hòa duyệt') : x.status, k)}</div>
-      <div style="margin:6px 0">${noiDungPhieu(x)}</div>${x.reason ? `<div class="mk-n" style="margin:2px 0">Lý do: ${esc(x.reason)}</div>` : ''}
+      <div class="mk-pnd" style="margin:6px 0">${noiDungPhieu(x)}</div>${x.reason ? `<div class="mk-n" style="margin:2px 0">Lý do: ${esc(x.reason)}</div>` : ''}${(() => { const ds = maTrong((x.data || {}).text || '', (x.data || {}).ten || '', x.reason || ''); return ds.length ? spKhung(ds) : x.type === 'Đề xuất ngân sách/đạo cụ' ? '<div class="mk-n" style="margin:4px 0">⚠ Phiếu chưa ghi mã sản phẩm (nếu đề xuất để quay sản phẩm, yêu cầu ghi mã trong bình luận).</div>' : ''; })()}
       ${x.byAt ? `<div class="mk-n" style="margin:2px 0">${esc(x.status)} bởi ${esc((S.nguoi.find(n => n.user === x.by) || {}).ten || x.by)} · ${gio(x.byAt)}${x.note ? ' – ' + esc(x.note) : ''}</div>` : `<div class="mk-n" style="margin:2px 0">Gửi ${gio(x.created)}</div>`}
       <div class="mk-row">${x.duyet ? `<button class="mk-btn g s" data-a="duyet" data-ok="1" data-id="${x.id}">✓ Duyệt</button><button class="mk-btn s" data-a="duyet" data-ok="0" data-id="${x.id}">Từ chối</button>` : ''}${x.huy ? `<button class="mk-btn s" data-a="huyPhieu" data-id="${x.id}">Hủy phiếu</button>` : ''}<button class="mk-btn s" data-a="cmt" data-ref="${ref}">💬 Bình luận</button></div><div data-cb="${ref}"></div></div>`;
   }
@@ -916,7 +932,7 @@ body .mk label:has(>input[type=checkbox]){display:flex;align-items:center;gap:10
     else if (loai === 'Dời lịch quay') {
       const w = monOf(ymd(vnNow())); let it = []; try { const a = await Promise.all([api('shootGet', { week: w }), api('shootGet', { week: addD(w, 7) })]); it = a[0].items.concat(a[1].items); } catch (e) {}
       mid = it.length ? `<p><select name="itemId" class="mk-w100">${it.map(i => `<option value="${i.id}">${dm(i.date)} – ${esc(i.ten)}</option>`).join('')}</select></p><p>Dời sang ngày: <input type="date" name="newDate" value="${addD(ymd(vnNow()), 1)}"></p>` : '<p class="mk-err">Chưa có dòng lịch quay nào trong tuần này/tuần sau.</p><input type="hidden" name="itemId"><input type="hidden" name="newDate">';
-    } else mid = `<p><textarea name="text" class="mk-w100" rows="3" placeholder="Nội dung đề xuất / yêu cầu"></textarea></p>${loai === 'Đề xuất ngân sách/đạo cụ' ? '<p><input name="amount" class="mk-w100" placeholder="Số tiền dự kiến (nếu có)"></p>' : ''}`;
+    } else mid = `<p><textarea name="text" class="mk-w100" rows="3" placeholder="Nội dung đề xuất / yêu cầu"></textarea></p>${loai === 'Đề xuất ngân sách/đạo cụ' ? '<p><input name="amount" class="mk-w100" placeholder="Số tiền dự kiến (nếu có)"></p>' : ''}<p><input name="maSp" class="mk-w100" placeholder="Mã sản phẩm liên quan (nếu có), cách nhau dấu phẩy – VD: P-AYQV023-77V"></p>`;
     pf.innerHTML = `<form data-f="phieu" class="mk-card" style="background:var(--bg)"><p><select id="mk-loai" name="loai" class="mk-w100">${LOAI_PHIEU.filter(l => !(S.me.vai === 'lead' && l === 'Dời lịch quay')).map(l => `<option${l === loai ? ' selected' : ''}>${l}</option>`).join('')}</select></p>${mid}
       <p><input name="reason" class="mk-w100" placeholder="Lý do${loai === 'Đổi ca' || loai === 'Nghỉ phép' || loai === 'Dời lịch quay' ? ' (bắt buộc)' : ''}"></p><p class="mk-row"><button class="mk-btn p" type="submit">Gửi phiếu</button><button class="mk-btn" type="button" data-a="phieuMoi">Đóng</button></p><div class="mk-err" id="mk-pe"></div></form>`;
     if (loai === 'Đổi ca' || loai === 'Nghỉ phép') themNgayPhieu();
@@ -931,7 +947,10 @@ body .mk label:has(>input[type=checkbox]){display:flex;align-items:center;gap:10
     const box = document.querySelector(`[data-cb="${ref}"]`); if (!box) return; S.moPhieu[ref] = true; box.innerHTML = '<div class="mk-cm">Đang tải…</div>';
     try {
       const r = await api('cmtList', { ref });
-      box.innerHTML = `<div class="mk-cm">${r.cmt.length ? r.cmt.map(c => `<p>${avTen(c.user, 22)} <span class="mk-n">${gio(c.time)}</span><br>${linkify(c.text)}</p>`).join('') : '<p class="mk-n">Chưa có bình luận.</p>'}<form data-f="cmt" data-ref="${esc(ref)}" class="mk-row"><input name="text" style="flex:1;min-width:140px" placeholder="Viết bình luận… (@tên để gọi)" autocomplete="off"><button class="mk-btn p s" type="submit">Gửi</button></form></div>`;
+      box.innerHTML = `<div class="mk-cm">${r.cmt.length ? r.cmt.map(c => `<p>${avTen(c.user, 22)} <span class="mk-n">${gio(c.time)}</span><br><span class="mk-cmt">${linkify(c.text)}</span></p>${spKhung(maTrong(c.text))}`).join('') : '<p class="mk-n">Chưa có bình luận.</p>'}<form data-f="cmt" data-ref="${esc(ref)}" class="mk-row"><textarea name="text" rows="1" placeholder="Viết bình luận… (@tên để gọi, ghi mã SP sẽ tự hiện ảnh + tồn)"></textarea><button class="mk-btn p s" type="submit">Gửi</button></form></div>`;
+      veSP();
+      // 28/12/2026: ô bình luận nhiều dòng – điện thoại Enter = xuống dòng (trước đây Enter gửi luôn nên bình luận bị cụt); máy tính Enter gửi, Shift+Enter xuống dòng
+      const ta = box.querySelector('textarea'); if (ta) { ta.addEventListener('input', () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 160) + 'px'; }); ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(hover: hover)').matches) { e.preventDefault(); ta.form.requestSubmit(); } }); }
     } catch (e) { box.innerHTML = `<div class="mk-cm mk-err">${esc(e.message)}</div>`; }
   }
 
