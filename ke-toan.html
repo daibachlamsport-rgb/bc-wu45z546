@@ -64,6 +64,8 @@ ul.clean{margin:6px 0;padding-left:18px}ul.clean li{margin:4px 0}
 .cf-h3{display:flex;align-items:center;gap:8px}.cf-h3 .note{font-weight:400;margin-left:auto}.cf-bd{margin-bottom:12px}
 .cf-2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}.cf-2>div{min-width:0}.cf-t td{white-space:normal}.cf-2 h4{display:flex;align-items:center;gap:6px;font-size:13px;color:#475569;margin:0 0 6px}.cf-t{width:100%;border-collapse:collapse;font-size:13.5px}.cf-t td{padding:7px 8px;border-bottom:1px solid var(--line,#EEF2F7)}.cf-t td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .cf-t .cf-tong td{background:#F8FAFC;font-weight:700}.cf-t .cf-lai td{font-size:15px;font-weight:800;border-top:2px solid #0F172A}.cf-t .cf-lai.cf-duong td{color:#15803D;background:#F0FDF4}.cf-t .cf-lai.cf-am td{color:#DC2626;background:#FEF2F2}.cf-bien{font-size:12px;font-weight:600;color:#64748B;margin-left:6px}
+/* 28/12/2026 anh: trỏ chuột / chạm vào từng số Dòng tiền hiện cách tính */
+.cf-t td.co-tip{position:relative}.cf-t td.co-tip .tip-bubble{left:0;right:auto;width:min(380px,86vw)}.cf-t tr:hover td.co-tip{color:#1E3A8A}.cf-k .tip-bubble{top:calc(100% + 4px)}
 .cf-khoa{display:flex;gap:16px;align-items:flex-start;max-width:560px}.cf-khoa>svg{color:#64748B;flex:none}
 #snav button[data-t="cf"]::after{content:'Mới';margin-left:auto;font-size:10px;font-weight:700;color:#15803D;background:#DCFCE7;border-radius:999px;padding:1px 7px}
 @media(max-width:760px){.cf-2{grid-template-columns:1fr}.cf-top{flex-direction:column;align-items:flex-start}}
