@@ -1,5 +1,5 @@
 {
-    "capNhat":  "2026-12-30T23:07:08",
+    "capNhat":  "2026-12-30T23:08:49",
     "apps":  [
                  {
                      "id":  "ccut",
@@ -9,7 +9,7 @@
                  {
                      "id":  "live",
                      "ten":  "App LIVE",
-                     "url":  "https://wallet-scanning-hazardous-petition.trycloudflare.com"
+                     "url":  "https://live.daibachlam.com.vn"
                  }
              ]
 }
