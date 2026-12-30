@@ -1,5 +1,5 @@
 {
-    "capNhat":  "2026-12-30T15:16:47",
+    "capNhat":  "2026-12-30T15:18:48",
     "apps":  [
                  {
                      "id":  "ccut",
@@ -9,7 +9,7 @@
                  {
                      "id":  "live",
                      "ten":  "App LIVE",
-                     "url":  null
+                     "url":  "https://live.daibachlam.com.vn"
                  }
              ]
 }
