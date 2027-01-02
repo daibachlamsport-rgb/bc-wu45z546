@@ -211,7 +211,7 @@ body .mk label:has(>input[type=checkbox]){display:flex;align-items:center;gap:10
 
 /* tự cập nhật: so mã bản đang chạy với bản trên mạng, có bản mới thì tải lại */
 (function () {
-  var BAN = '1798870512649', moLuc = Date.now(), dangXem = false;
+  var BAN = '1798871599095', moLuc = Date.now(), dangXem = false;
   if (!/^\d+$/.test(BAN) || location.protocol === 'file:') return;
   function banTrenMang() {
     return fetch(location.pathname + '?ban=' + Date.now(), { cache: 'no-store' })
@@ -1341,19 +1341,6 @@ body .mk label:has(>input[type=checkbox]){display:flex;align-items:center;gap:10
       <div class="mk-wrap"><table><tr><th>Tuần</th><th>Video</th><th>So mức</th><th>Lượt xem</th><th>View TB/video</th><th>Tương tác</th><th>GMV từ video</th></tr>${nd.tuan.map(t => `<tr><td>${ddmm(t.tu)}–${ddmm(t.den)}</td><td>${t.soVideo}</td><td>${t.soVideo < nd.muc.min ? chip('thiếu ' + (nd.muc.min - t.soVideo), 'w') : t.soVideo > nd.muc.max ? chip('vượt ' + (t.soVideo - nd.muc.max), 'r') : chip('đạt', 'ok')}</td><td>${so(t.view)}</td><td>${so(t.viewTB)}</td><td>${t.tuongTac != null ? t.tuongTac + '%' : '–'}</td><td>${trk(t.gmvVideo)}</td></tr>`).join('')}</table></div>
       <p class="mk-n">${esc(nd.ghiChu)} Tương tác = (thích + bình luận + chia sẻ + lưu) ÷ lượt xem.</p>
       <h3 style="margin-top:12px">Top video 30 ngày gần nhất (theo lượt xem)</h3><div class="mk-wrap"><table><tr><th>#</th><th>Đăng</th><th>Lượt xem</th><th>Thích</th><th>Bình luận</th><th>Chia sẻ</th><th></th></tr>${nd.top.map((x, i) => `<tr><td>${i + 1}</td><td>${ddmm(x.ngay)}</td><td>${so(x.view)}</td><td>${x.like != null ? so(x.like) : '–'}</td><td>${x.cmt != null ? so(x.cmt) : '–'}</td><td>${x.share != null ? so(x.share) : '–'}</td><td><a href="${esc(x.link)}" target="_blank" rel="noopener">Xem video ↗</a></td></tr>`).join('') || '<tr><td colspan="7" class="mk-n">Chưa có.</td></tr>'}</table></div></div>`;
-    // 4) ĐIỂM CỬA HÀNG (02/01/2027 anh duyệt: lưu lịch sử điểm vận hành mỗi sáng vì TikTok chỉ giữ 30 ngày)
-    const dc = v.diemCuaHang;
-    if (dc) {
-      const pt = x => x == null ? '–' : String(x).replace('.', ',') + '%', d1 = x => x == null ? '–' : String(x).replace('.', ','), T = t => 'T' + Number(t.slice(5)) + '/' + t.slice(0, 4);
-      const kem = (x, chuan, caoTot) => x == null ? '–' : (caoTot ? x >= chuan : x <= chuan) ? pt(x) : chip(pt(x), 'r');
-      h += `<div class="mk-card"><h3>4. Điểm cửa hàng (điểm vận hành TikTok Shop) <span class="r mk-n" style="font-weight:400">thang 5</span></h3>
-      <div class="mk-grid" style="margin-bottom:8px"><div class="mk-k"><small>Hiện tại (${ddmm(dc.ngay)})</small><b>${d1(dc.hienTai)} / 5</b><small>${dc.hang != null ? 'tốt hơn ' + dc.hang + '% người bán cùng ngành' : ''}</small></div>
-        ${dc.thang.filter(t => t.cuoi != null).slice(-1).map(t => `<div class="mk-k"><small>${T(t.thang)}: cao nhất / thấp nhất</small><b>${d1(t.cao)} / ${d1(t.thap)}</b><small>trung bình ${d1(t.tb)} (${t.soNgayDiem} ngày)</small></div>`).join('')}</div>
-      ${dc.gan.length > 1 ? svgLine(dc.gan.map(x => ({ x: ddmm(x.ngay), y: x.diem })), 560, 150, '#0B7A75') + `<p class="mk-n" style="margin:0">Điểm từng ngày (${dc.gan.length} ngày gần nhất).</p>` : ''}
-      <div class="mk-wrap"><table><tr><th>Tháng</th><th>Điểm cuối tháng</th><th>Cao–thấp</th><th>Gửi hàng nhanh<br><small>chuẩn ≥85%</small></th><th>Trả lời 12 giờ<br><small>≥95%</small></th><th>Xử lý hậu mãi<br><small>≤25 giờ</small></th><th>Trả hàng lỗi shop<br><small>≤0,5%</small></th><th>Đánh giá 1–2 sao<br><small>≤0,3%</small></th><th>Hủy lỗi shop<br><small>≤0,2%</small></th></tr>
-      ${dc.thang.map(t => `<tr><td>${T(t.thang)}</td><td><b>${t.cuoi != null ? d1(t.cuoi) : '<span class="mk-n">TikTok không còn lưu</span>'}</b></td><td>${t.cao != null ? d1(t.cao) + '–' + d1(t.thap) : '–'}</td><td>${kem(t.guiNhanh, 85, 1)}</td><td>${kem(t.phanHoi12h, 95, 1)}</td><td>${t.hauMaiGio == null ? '–' : t.hauMaiGio > 25 ? chip(d1(t.hauMaiGio) + ' giờ', 'r') : d1(t.hauMaiGio) + ' giờ'}</td><td>${kem(t.traHangLoiNB, 0.5)}</td><td>${kem(t.danhGiaXau, 0.3)}</td><td>${kem(t.huyLoiNB, 0.2)}</td></tr>`).join('')}</table></div>
-      <p class="mk-n">${esc(dc.ghiChu)}</p></div>`;
-    }
     $('mk-nd').innerHTML = h;
   };
 
